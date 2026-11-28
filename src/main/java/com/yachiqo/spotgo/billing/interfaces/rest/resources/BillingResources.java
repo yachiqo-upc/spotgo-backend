@@ -1,4 +1,5 @@
 package com.yachiqo.spotgo.billing.interfaces.rest.resources;
+import com.yachiqo.spotgo.billing.application.SubscriptionPlans;
 import com.yachiqo.spotgo.billing.domain.model.aggregates.*;
 import com.yachiqo.spotgo.billing.domain.model.valueobjects.*;
 import jakarta.validation.constraints.*;
@@ -21,15 +22,19 @@ public final class BillingResources {
   public static TokenView of(PaymentToken t,boolean isDefault){return new TokenView(t.getId(),t.getProfileId(),t.getBrand(),t.getLastFour(),t.getExpirationMonth(),t.getExpirationYear(),t.getStatus(),isDefault,t.getCreatedAt(),t.getRevokedAt());}
  }
  public record PaymentView(UUID paymentId,UUID tokenId,UUID profileId,PaymentOperationType operationType,BigDecimal amount,String currency,PaymentStatus status,
-  String providerOperationRef,String idempotencyKey,String requestHash,Instant firstSeenAt,Instant lastSeenAt,String resultReference,Instant createdAt,Instant approvedAt) {
-  public static PaymentView of(DigitalPayment p){return new PaymentView(p.getId(),p.getTokenId(),p.getProfileId(),p.getOperationType(),p.getAmount(),p.getCurrency(),p.getStatus(),
-   p.getProviderOperationRef(),p.getIdempotencyKey(),p.getRequestHash(),p.getFirstSeenAt(),p.getLastSeenAt(),p.getResultReference(),p.getCreatedAt(),p.getApprovedAt());}
+  String providerOperationRef,String idempotencyKey,String requestHash,Instant firstSeenAt,Instant lastSeenAt,String resultReference,Instant createdAt,Instant approvedAt,String zoneName) {
+  public static PaymentView of(DigitalPayment p){return of(p,null);}
+  public static PaymentView of(DigitalPayment p,String zoneName){return new PaymentView(p.getId(),p.getTokenId(),p.getProfileId(),p.getOperationType(),p.getAmount(),p.getCurrency(),p.getStatus(),
+   p.getProviderOperationRef(),p.getIdempotencyKey(),p.getRequestHash(),p.getFirstSeenAt(),p.getLastSeenAt(),p.getResultReference(),p.getCreatedAt(),p.getApprovedAt(),zoneName);}
  }
  public record AttemptView(UUID attemptId,UUID paymentId,int attemptNumber,Instant startedAt,Instant finishedAt,PaymentAttemptStatus status,String errorCode,Instant nextAttemptAt) {
   public static AttemptView of(PaymentAttempt a){return new AttemptView(a.getId(),a.getPaymentId(),a.getAttemptNumber(),a.getStartedAt(),a.getFinishedAt(),a.getStatus(),a.getErrorCode(),a.getNextAttemptAt());}
  }
- public record SubscriptionView(UUID subscriptionId,UUID profileId,UUID tenantId,UUID paymentId,Map<String,Object> plan,Instant startAt,Instant endAt,SubscriptionStatus status) {
-  public static SubscriptionView of(Subscription s){return new SubscriptionView(s.getId(),s.getProfileId(),s.getTenantId(),s.getPaymentId(),s.getPlan(),s.getStartAt(),s.getEndAt(),s.getStatus());}
+ public record SubscriptionView(UUID subscriptionId,UUID profileId,UUID tenantId,UUID paymentId,Map<String,Object> plan,Instant startAt,Instant endAt,SubscriptionStatus status,Instant periodEndAt) {
+  public static SubscriptionView of(Subscription s){
+   Instant periodEnd = s.getPlan().containsKey("billing_period_months") ? SubscriptionPlans.periodEnd(s) : null;
+   return new SubscriptionView(s.getId(),s.getProfileId(),s.getTenantId(),s.getPaymentId(),s.getPlan(),s.getStartAt(),s.getEndAt(),s.getStatus(),periodEnd);
+  }
  }
  public record ChargeView(UUID chargeId,UUID reservationId,UUID paymentId,BigDecimal amount,String reason,String evidenceRef,AdditionalChargeStatus status,Instant createdAt) {
   public static ChargeView of(AdditionalCharge c){return new ChargeView(c.getId(),c.getReservationId(),c.getPaymentId(),c.getAmount(),c.getReason(),c.getEvidenceRef(),c.getStatus(),c.getCreatedAt());}

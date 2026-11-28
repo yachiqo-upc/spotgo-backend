@@ -202,6 +202,15 @@ public class DbSeeder implements CommandLineRunner {
         if (value == null || value.isNull()) { statement.setNull(index, column.sqlType); return; }
         String type = lower(column.typeName);
         if (type.equals("uuid")) statement.setObject(index, UUID.fromString(value.asText()));
+        else if (type.equals("bytea") || column.sqlType == Types.VARBINARY
+                || column.sqlType == Types.BINARY || column.sqlType == Types.LONGVARBINARY) {
+            var resource = new org.springframework.core.io.ClassPathResource(value.asText());
+            try (var input = resource.getInputStream()) {
+                statement.setBytes(index, input.readAllBytes());
+            } catch (java.io.IOException e) {
+                throw new SQLException("Could not read fixture resource " + resource.getPath(), e);
+            }
+        }
         else if (type.equals("jsonb") || type.equals("json")) {
             if (statement.getConnection().getMetaData().getDatabaseProductName().equals("H2"))
                 statement.setBytes(index, value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));

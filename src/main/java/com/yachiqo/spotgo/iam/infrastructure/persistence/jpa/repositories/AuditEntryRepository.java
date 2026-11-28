@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface AuditEntryRepository extends JpaRepository<AuditEntry, UUID> {
     @Query("select a from AuditEntry a where a.account.id = :accountId")
     Page<AuditEntry> findAllByAccountId(@Param("accountId") UUID accountId, Pageable pageable);
+    @Query("select a from AuditEntry a left join fetch a.account where a.tenantId=:tenant or a.account.id=:account")
+    Slice<AuditEntry> parkingAudit(@Param("tenant") UUID tenantId, @Param("account") UUID accountId, Pageable pageable);
 }

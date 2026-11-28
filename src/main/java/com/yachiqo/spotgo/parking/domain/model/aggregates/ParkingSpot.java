@@ -28,6 +28,13 @@ public class ParkingSpot {
   this.features=object(features);this.operationalStatus=Objects.requireNonNull(status);
  }
  public void setOperationalStatus(OperationalStatus status){this.operationalStatus=Objects.requireNonNull(status);}
+ public boolean retiredFromFloorPlan(){return Boolean.TRUE.equals(features.get("floor_plan_retired"));}
+ public void retireFromFloorPlan(){
+  features=new HashMap<>(features);features.put("floor_plan_retired",true);operationalStatus=OperationalStatus.INACTIVE;
+ }
+ public void restoreToFloorPlan(OperationalStatus status){
+  features=new HashMap<>(features);features.remove("floor_plan_retired");operationalStatus=status;
+ }
  public UUID getZoneId() { return zone.getId(); }
  public UUID getTenantId() { return zone.getTenantId(); }
 

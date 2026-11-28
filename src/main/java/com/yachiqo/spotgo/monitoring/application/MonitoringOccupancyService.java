@@ -20,12 +20,17 @@ public class MonitoringOccupancyService implements ParkingOccupancyGateway {
   var sensor=active.get(0);
   if(subscriptions.sensorLimit(sensor.getTenantId())<1)return unavailable(spot,"TENANT_SUBSCRIPTION_NOT_ACTIVE");
   if(health.bySensor(sensor.getId()).stream().anyMatch(e->e.getRecoveredAt()==null&&e.getHealth()!=SensorHealth.HEALTHY))return unavailable(spot,"SENSOR_HEALTH");
-  var all=readings.bySensor(sensor.getId());if(all.isEmpty())return unavailable(spot,"NO_READING");
-  var last=all.get(0);var now=clock.instant();
+  var last=readings.findFirstBySensor_IdOrderByOccurredAtDescReceivedAtDesc(sensor.getId()).orElse(null);
+  if(last==null)return unavailable(spot,"NO_READING");
+  var now=clock.instant();
   if(!policy.fresh(last.getOccurredAt(),now)||!policy.fresh(sensor.getLastSeenAt(),now))return unavailable(spot,"STALE_READING");
   if(!policy.reliable(last.getQuality()))return unavailable(spot,"LOW_QUALITY");
   return new Observation(spot,last.getOccupancyStatus().name(),last.getId(),last.getOccurredAt(),"RELIABLE_READING");
  }
  private Observation unavailable(UUID id,String reason){return new Observation(id,"UNAVAILABLE",null,null,reason);}
  @Override public String physicalOccupancy(UUID spot){return observation(spot).occupancy();}
+ @Override public Reading reading(UUID spot){
+  var observed=observation(spot);
+  return new Reading(observed.occupancy(),observed.reason());
+ }
 }

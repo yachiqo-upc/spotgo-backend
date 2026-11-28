@@ -25,14 +25,16 @@ Driver plan prices, discounts, and Tenant prices are fixed in the backend.
 - Driver monthly plan: S/ 15 with a 10% discount on the final reservation price.
 - Driver annual plan: S/ 160 with a 15% discount on the final reservation price.
 - The driver discount does not apply to fines, overtime, or other additional charges.
-- Tenant monthly plan: S/ 30 for app usage plus S/ 1 for every registered parking spot in the tenant. The count includes all registered spots, regardless of operational status.
-- When a parking admin adds a spot during an active paid period, the backend calculates an immediate prorated adjustment using the tenant's default payment token. The spot remains inactive until payment is approved; the subscription snapshot is then updated.
+- Tenant monthly plan: S/ 30 for app usage plus S/ 1 for every registered parking spot still assigned to a floor plan or managed directly. Inactive spots remain in the quote while retired spots are excluded.
+- During an active paid period, replacing a floor plan compares the new spot count against the currently published inventory. Paid spots removed in the same replacement can cover new codes. A reduction creates no refund and frees no credits for later growth. The admin submits the prorated charge for any growth from Billing, and only the spots covered by that charge remain inactive until approval.
 
 Payments and refunds use the academic simulator. Register a synthetic payment token such as `simulated-visa-4242`. Charges start in `PENDING` and resolve asynchronously after the database transaction commits. A token ending in `0000` produces a rejection, one ending in `1111` stays pending, and other tokens produce an approval. Refunds pass through `PROCESSING` before completion. The simulator uses synthetic references and moves no money. Use the reconciliation endpoints for pending operations, including after a process restart. Retry rejected payments after 60 seconds. Subscription periods expire automatically and a new period is purchased through the subscription API.
 
 ## Local development
 
 The default profile is dev. It recreates the mapped database schema at every startup and loads demo data from src/main/resources/db.json. Use only with a disposable local database.
+
+Provide the local PostgreSQL password as the `PASSWORD` environment variable and the local signing secret as `JWT_SECRET`.
 
 Run the application:
 
@@ -41,6 +43,23 @@ Run the application:
 ~~~
 
 Swagger UI is available at /swagger-ui/index.html. The OpenAPI document is available at /v3/api-docs.
+
+### Local occupancy sensor simulator
+
+Set `APP_MONITORING_SIMULATOR_ENABLED=true` in the backend run configuration with the `dev` profile. The simulator is disabled by default and is unavailable in the `production` profile. Each cycle discovers all active tenants with an assigned parking administrator and a subscription that covers sensors, including tenants added after startup.
+
+Every 30 seconds the simulator finds active, paid spots, registers a simulated sensor where needed, and sends readings through the regular Monitoring service. It also reports for the seeded demo sensors and leaves other existing sensors alone. Approval of a subscription adjustment also triggers a first reading for the newly activated spots after the payment transaction commits. Change the regular interval with `APP_MONITORING_SIMULATOR_INTERVAL_MS`.
+
+The default mode is `FOLLOW_RESERVATION`. A sensor reports occupied in a confirmed reservation's time window or while a guest session is open. The simulation submits physical readings only. Check-in and check-out still use the regular app flows, so arriving without check-in can generate an occupancy alert.
+
+Configure a different scenario by **spot ID** (from `parking_spots.spot_id`) in your local backend settings. This example simulates a missed reservation for one spot and an offline sensor for another:
+
+```properties
+app.monitoring.simulator.spot-modes.00000000-0000-4000-8000-000000000043=NO_SHOW
+app.monitoring.simulator.spot-modes.00000000-0000-4000-8000-000000000044=OFFLINE
+```
+
+`NO_SHOW` reports an empty space for a reservation. `OFFLINE` stops sending readings after sensor registration. `OVERSTAY` keeps a spot occupied after the reservation window for 15 minutes by default, configurable with `APP_MONITORING_SIMULATOR_OVERSTAY_SECONDS`.
 
 ## Client connections
 
@@ -65,7 +84,7 @@ Required environment variables:
 | SUPERADMIN_BOOTSTRAP_EMAIL | Initial SUPER_ADMIN email; needed only while the database has no SUPER_ADMIN. |
 | SUPERADMIN_BOOTSTRAP_PASSWORD | Initial SUPER_ADMIN password; needed only while the database has no SUPER_ADMIN. It must contain at least 8 characters, including uppercase, lowercase, a number, and a symbol. Store it as a secret and remove it after the first successful startup. |
 
-The Tenant monthly plan costs S/ 30 for app use plus S/ 1 for every registered parking spot, including inactive spots. The Driver monthly and annual plans cost S/ 15 and S/ 160 with 10% and 15% reservation discounts, respectively.
+The Tenant monthly plan costs S/ 30 for app use plus S/ 1 per spot in the current inventory, including inactive spots that have not been retired. The Driver monthly and annual plans cost S/ 15 and S/ 160 with 10% and 15% reservation discounts, respectively.
 
 Optional environment variables:
 

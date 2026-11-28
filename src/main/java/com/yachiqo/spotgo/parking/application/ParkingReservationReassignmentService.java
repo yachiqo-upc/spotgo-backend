@@ -106,6 +106,9 @@ public class ParkingReservationReassignmentService {
 
     private boolean availableFor(ParkingSpot alternative, Reservation reservation, java.time.Instant now) {
         if (alternative.getOperationalStatus() != OperationalStatus.ACTIVE
+                || spots.hasOpenOperatorProblem(alternative.getId())
+                || spots.employeeSchedules(alternative.getId()).stream()
+                    .anyMatch(schedule -> schedule.overlaps(reservation.getStartAt(), reservation.getEndAt()))
                 || alternative.getZone().getStatus() != ZoneStatus.ACTIVE
                 || alternative.getZone().getTenant().getStatus() != TenantStatus.ACTIVE
                 || !occupancy.physicalOccupancy(alternative.getId()).equals("AVAILABLE")

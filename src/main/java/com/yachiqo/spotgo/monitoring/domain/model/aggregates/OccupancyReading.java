@@ -12,7 +12,8 @@ import com.yachiqo.spotgo.parking.domain.model.aggregates.*;
 import static com.yachiqo.spotgo.monitoring.domain.model.valueobjects.MonitoringValues.*;
 
 @Check(constraints="quality >= 0 and quality <= 100 and received_at >= occurred_at")
-@Entity @Table(name="occupancy_readings",uniqueConstraints=@UniqueConstraint(columnNames={"sensor_id","payload_hash"})) @Getter
+@Entity @Table(name="occupancy_readings",uniqueConstraints=@UniqueConstraint(columnNames={"sensor_id","payload_hash"}),
+ indexes=@Index(name="idx_occupancy_reading_sensor_time",columnList="sensor_id, occurred_at DESC, received_at DESC")) @Getter
 public class OccupancyReading {
  @Id @GeneratedValue(strategy=GenerationType.UUID) @Column(name="reading_id",nullable=false,updatable=false) private UUID id;
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="sensor_id",nullable=false,updatable=false) private OccupancySensor sensor; @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="spot_id",nullable=false,updatable=false) private ParkingSpot spot;

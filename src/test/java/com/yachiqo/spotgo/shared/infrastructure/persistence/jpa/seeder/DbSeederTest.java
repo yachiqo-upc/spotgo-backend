@@ -65,6 +65,27 @@ class DbSeederTest {
         assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM driver_classifications c JOIN profiles p ON c.assigned_by=p.profile_id WHERE p.first_name='Ana'", Integer.class));
     }
 
+    @Test void loadsTheUploadedImageAndTwentyFourSpotsForBothDefaultFloors() throws Exception {
+        currentSchema();
+        jdbc.execute("CREATE TABLE parking_zones (zone_id UUID PRIMARY KEY, tenant_id UUID NOT NULL REFERENCES tenants, name VARCHAR, location JSONB, color_code VARCHAR, allowed_profile_types JSONB, status VARCHAR, created_at TIMESTAMP WITH TIME ZONE, updated_at TIMESTAMP WITH TIME ZONE)");
+        jdbc.execute("CREATE TABLE parking_spots (spot_id UUID PRIMARY KEY, zone_id UUID NOT NULL REFERENCES parking_zones, code VARCHAR, spot_type VARCHAR, features JSONB, operational_status VARCHAR)");
+        jdbc.execute("CREATE TABLE floor_plans (floor_plan_id UUID PRIMARY KEY, zone_id UUID NOT NULL REFERENCES parking_zones, version INTEGER, file_reference VARCHAR, image_content BYTEA, image_content_type VARCHAR, status VARCHAR, published_at TIMESTAMP WITH TIME ZONE)");
+        jdbc.execute("CREATE TABLE digital_parking_maps (map_id UUID PRIMARY KEY, floor_plan_id UUID NOT NULL REFERENCES floor_plans, version INTEGER, elements JSONB, status VARCHAR, generated_at TIMESTAMP WITH TIME ZONE)");
+        seeder.run();
+
+        assertEquals(2, count("floor_plans"));
+        assertEquals(2, count("digital_parking_maps"));
+        try (var image = new ClassPathResource("fixtures/floor-plans/croquis4.png").getInputStream()) {
+            byte[] expected = image.readAllBytes();
+            for (String name : List.of("Floor1-A", "Floor1-B")) {
+                assertEquals(24, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM parking_spots JOIN parking_zones USING (zone_id) WHERE name=?", Integer.class, name));
+                assertArrayEquals(expected, jdbc.queryForObject(
+                    "SELECT image_content FROM floor_plans JOIN parking_zones USING (zone_id) WHERE name=?", byte[].class, name));
+            }
+        }
+    }
+
     @Test void secondRunDoesNotDuplicateOrOverwriteEditedRecords() throws Exception {
         currentSchema();
         seeder.run();

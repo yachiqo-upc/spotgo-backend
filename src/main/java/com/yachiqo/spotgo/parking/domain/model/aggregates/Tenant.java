@@ -12,6 +12,7 @@ import static com.yachiqo.spotgo.parking.domain.model.valueobjects.ParkingValues
 
 @Entity @Table(name="tenants") @Getter
 public class Tenant {
+ private static final String BILLING_DETAILS = "billing_details";
  @Id @GeneratedValue(strategy=GenerationType.UUID) @Column(name="tenant_id", nullable=false, updatable=false) private UUID id;
 
  @Column(nullable=false) private String name;
@@ -38,9 +39,30 @@ public class Tenant {
   update(name,address,coordinates,contactData,rules,TenantStatus.ACTIVE);
  }
  public void update(String name,String address,Map<String,Object> coordinates,Map<String,Object> contactData,Map<String,Object> rules,TenantStatus status) {
-  this.name=text(name);this.address=text(address);this.coordinates=object(coordinates);this.contactData=object(contactData);
+  var updatedContactData = new LinkedHashMap<>(object(contactData));
+  updatedContactData.remove(BILLING_DETAILS);
+  if (this.contactData != null && this.contactData.containsKey(BILLING_DETAILS)) {
+   updatedContactData.put(BILLING_DETAILS, this.contactData.get(BILLING_DETAILS));
+  }
+  this.name=text(name);this.address=text(address);this.coordinates=object(coordinates);this.contactData=updatedContactData;
   this.rules=object(rules);this.status=Objects.requireNonNull(status);
  }
  public void setDefaultPaymentTokenId(UUID tokenId){defaultPaymentTokenId=tokenId;}
+
+ public void setBillingDetails(Map<String, Object> details) {
+  var updatedContactData = new LinkedHashMap<>(contactData);
+  updatedContactData.put(BILLING_DETAILS, Map.copyOf(details));
+  contactData = updatedContactData;
+ }
+
+ public Object billingDetails() {
+  return contactData.getOrDefault(BILLING_DETAILS, Map.of());
+ }
+
+ public Map<String, Object> publicContactData() {
+  var publicData = new LinkedHashMap<>(contactData);
+  publicData.remove(BILLING_DETAILS);
+  return publicData;
+ }
 
 }

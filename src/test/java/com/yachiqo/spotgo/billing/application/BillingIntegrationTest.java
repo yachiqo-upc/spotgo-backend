@@ -156,7 +156,7 @@ class BillingIntegrationTest {
   assertEquals("RESERVED",httpJson("GET","/api/v1/reservations/"+reservationId,null,access,200).path("status").asText());
   now.set(start);
   var stay=httpJson("POST","/api/v1/parking-sessions",Map.of("reservationId",reservationId),adminAuth.accessToken(),201);
-  now.set(end.plusSeconds(301));
+  now.set(end.plusSeconds(360));
   access=httpJson("POST","/api/v1/authentication/refresh",Map.of("refreshToken",auth.path("refreshToken").asText()),null,200).path("accessToken").asText();
   adminAuth=iam.refresh(adminAuth.refreshToken(),"TEST");
   httpJson("POST","/api/v1/parking-sessions/"+stay.path("sessionId").asText()+"/exit",null,adminAuth.accessToken(),200);
@@ -380,13 +380,51 @@ class BillingIntegrationTest {
  }
  @Test void driverMembershipDiscountChangesServerReservationAmount(){
   var p=billing.subscriptionPayment(driver,"DRIVER_TEST",token(driver).getId(),"discount");billing.process(driver,p.getId(),false);
-  assertEquals(new BigDecimal("8.00"),reserve().getAmount());
+  assertEquals(new BigDecimal("6.00"),reserve().getAmount());
  }
  @Test void unpaidSubscriptionDoesNotExistAndDoesNotGiveDiscount(){
   var p=billing.subscriptionPayment(driver,"DRIVER_TEST",token(driver).getId(),"unpaid-sub");
-  assertEquals(0,subscriptions.count());assertEquals(new BigDecimal("10.00"),reserve().getAmount());
+  assertEquals(0,subscriptions.count());assertEquals(new BigDecimal("7.50"),reserve().getAmount());
   outcome.set(PaymentStatus.REJECTED);billing.process(driver,p.getId(),false);assertEquals(0,subscriptions.count());
  }
+ @Test void reconcilingSpotAdjustmentApprovesPaymentAndActivatesSpot(){
+  var catalog=new SubscriptionPlans();
+  when(plans.get("TENANT_MONTHLY")).thenReturn(catalog.get("TENANT_MONTHLY"));
+  when(plans.snapshotForTenant(anyMap(),anyCollection())).thenAnswer(i->catalog.snapshotForTenant(i.getArgument(0),i.getArgument(1)));
+  when(plans.isSpotPricedTenantPlan(anyMap())).thenAnswer(i->catalog.isSpotPricedTenantPlan(i.getArgument(0)));
+  when(plans.licensedSpotIds(anyMap())).thenAnswer(i->catalog.licensedSpotIds(i.getArgument(0)));
+  when(plans.pricePerIotDevice(anyMap())).thenAnswer(i->catalog.pricePerIotDevice(i.getArgument(0)));
+
+  var membership=billing.subscriptionPayment(admin,"TENANT_MONTHLY",token(admin).getId(),"tenant-spot-adjustment");
+  billing.process(admin,membership.getId(),false);
+  outcome.set(PaymentStatus.PENDING);
+  var added=parking.createSpot(admin,spot.getZoneId(),"A-03","STANDARD",Map.of());
+  var adjustment=payments.findByIdempotencyKey("spot-proration-"+added.getId()).orElseThrow();
+  assertEquals(PaymentStatus.INITIATED,adjustment.getStatus());
+  assertEquals(PaymentStatus.PENDING,billing.process(admin,adjustment.getId(),false).getStatus());
+
+  var otherFloor=parking.createZone(admin,tenant.getId(),"Floor1-B",Map.of(),"#2563EB");
+  var otherSpot=parking.createSpot(admin,otherFloor.getId(),"B-01","STANDARD",Map.of());
+  var otherAdjustment=payments.findByIdempotencyKey("spot-proration-"+otherSpot.getId()).orElseThrow();
+  assertEquals(PaymentStatus.INITIATED,otherAdjustment.getStatus());
+  assertEquals(adjustment.getAmount(),otherAdjustment.getAmount());
+  assertEquals("Floor1-B",billing.adjustmentZoneName(otherAdjustment));
+
+  outcome.set(PaymentStatus.APPROVED);
+  assertEquals(PaymentStatus.APPROVED,billing.process(admin,otherAdjustment.getId(),false).getStatus());
+  assertEquals("INACTIVE",jdbc.queryForObject(
+   "SELECT operational_status FROM parking_spots WHERE spot_id = ?",String.class,added.getId()));
+
+  outcome.set(PaymentStatus.APPROVED);
+  assertEquals(PaymentStatus.APPROVED,billing.reconcile(admin,adjustment.getId()).getStatus());
+  assertEquals(1,attempts.byPayment(adjustment.getId()).size());
+  assertEquals("ACTIVE",jdbc.queryForObject(
+   "SELECT operational_status FROM parking_spots WHERE spot_id = ?",String.class,added.getId()));
+  var licensed=catalog.licensedSpotIds(subscriptions.byPayment(membership.getId()).orElseThrow().getPlan());
+  assertTrue(licensed.containsAll(List.of(added.getId().toString(),otherSpot.getId().toString())));
+  assertEquals(4,licensed.size());
+ }
+
  @Test void tenantSubscriptionIsOwnedByTenantNotByPayingAdministrator(){
   var p=billing.subscriptionPayment(admin,"TENANT_TEST",token(admin).getId(),"tenant-sub");assertEquals(0,subscriptions.count());
   billing.process(admin,p.getId(),false);var sub=subscriptions.byPayment(p.getId()).orElseThrow();
@@ -405,7 +443,7 @@ class BillingIntegrationTest {
   var p=billing.subscriptionPayment(driver,"DRIVER_TEST",token(driver).getId(),"month");billing.process(driver,p.getId(),false);
   var sub=subscriptions.byPayment(p.getId()).orElseThrow();var start=sub.getStartAt();
   var end=start.atZone(ZoneOffset.UTC).plusMonths(1).toInstant();now.set(end.plusSeconds(1));
-  assertEquals(new BigDecimal("10.00"),reserve().getAmount());billing.expirePeriods();
+  assertEquals(new BigDecimal("7.50"),reserve().getAmount());billing.expirePeriods();
   var expired=subscriptions.findById(sub.getId()).orElseThrow();assertEquals(end,expired.getEndAt());assertEquals(start,expired.getStartAt());
   var next=billing.subscriptionPayment(driver,"DRIVER_TEST",p.getTokenId(),"renewed-month");billing.process(driver,next.getId(),false);
   assertEquals(2,subscriptions.count());assertNotEquals(sub.getId(),subscriptions.byPayment(next.getId()).orElseThrow().getId());
@@ -468,8 +506,8 @@ class BillingIntegrationTest {
   assertThrows(AccessDeniedException.class,()->billing.chargePayment(other,one.getId(),token(other).getId(),"not-mine"));
  }
  @Test void closingOverstayedSessionCreatesChargeAndDebtExactlyOnce(){
-  var r=reserve();payReservation(r);now.set(r.getStartAt());var session=parking.enter(admin,r.getId());now.set(r.getEndAt().plusSeconds(301));parking.exit(admin,session.getId());
-  assertEquals(1,charges.byReservation(r.getId()).size());assertEquals(new BigDecimal("5.00"),queries.outstandingTotal(driver));
+  var r=reserve();payReservation(r);now.set(r.getStartAt());var session=parking.enter(admin,r.getId());now.set(r.getEndAt().plusSeconds(360));parking.exit(admin,session.getId());
+  assertEquals(1,charges.byReservation(r.getId()).size());assertEquals(new BigDecimal("0.08"),queries.outstandingTotal(driver));
   assertThrows(IllegalArgumentException.class,()->parking.exit(admin,session.getId()));assertEquals(1,charges.byReservation(r.getId()).size());
  }
  @Test void cancellationRequestsRefundOfOriginalPayment(){
@@ -481,7 +519,7 @@ class BillingIntegrationTest {
   var p=payReservation(reserve());var one=billing.requestRefund(admin,p.getId(),new BigDecimal("6.00"),"first");
   assertEquals(one.getId(),billing.requestRefund(admin,p.getId(),new BigDecimal("6.00"),"first").getId());
   assertThrows(BillingException.class,()->billing.requestRefund(admin,p.getId(),new BigDecimal("5.00"),"too much"));
-  assertNotNull(billing.requestRefund(admin,p.getId(),new BigDecimal("4.00"),"remaining").getId());
+  assertNotNull(billing.requestRefund(admin,p.getId(),p.getAmount().subtract(one.getAmount()),"remaining").getId());
  }
  @Test void concurrentRefundRequestsCannotOverCommitBudget() throws Exception{
   var p=payReservation(reserve());
@@ -549,17 +587,24 @@ class BillingIntegrationTest {
    Map.entry("reading_id","occupancy_readings"),Map.entry("health_event_id","sensor_health_events"),Map.entry("conflict_id","occupancy_conflicts"));
   com.fasterxml.jackson.databind.JsonNode fixtures;
   try(var input=new org.springframework.core.io.ClassPathResource("db.json").getInputStream()){fixtures=new ObjectMapper().readTree(input);}
+  var emptyFixtureReferences=Map.of(
+   "sensor_health_events",List.of("sensor_id"),
+   "occupancy_conflicts",List.of("spot_id","reservation_id","reading_id","tenant_id"),
+   "occupancy_alerts",List.of("tenant_id","health_event_id","conflict_id","spot_id"));
   var names=fixtures.fieldNames();int checked=0;
   while(names.hasNext()){
    String table=names.next();String actual=jdbc.queryForObject("SELECT table_name FROM information_schema.tables WHERE LOWER(table_schema)='public' AND LOWER(table_name)=?",String.class,table);
-   if(!fixtures.get(table).isArray()||fixtures.get(table).isEmpty())continue;
+   var fixture=fixtures.get(table);
+   if(!fixture.isArray())continue;
+   var fields=fixture.isEmpty()
+    ? emptyFixtureReferences.getOrDefault(table,List.of()).iterator()
+    : fixture.get(0).fieldNames();
    var imported=jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Map<String,String>>) connection->{
     var result=new HashMap<String,String>();
     try(var keys=connection.getMetaData().getImportedKeys(connection.getCatalog(),connection.getSchema(),actual)){
      while(keys.next())result.put(keys.getString("FKCOLUMN_NAME").toLowerCase(Locale.ROOT),keys.getString("PKTABLE_NAME").toLowerCase(Locale.ROOT)+"."+keys.getString("PKCOLUMN_NAME").toLowerCase(Locale.ROOT));
     }return result;
    });
-   var fields=fixtures.get(table).get(0).fieldNames();
    while(fields.hasNext()){
     String field=fields.next();var target=targets.get(field);if(target==null||target.equals(table))continue;
     String targetColumn=field.equals("assigned_by")?"profile_id":field;

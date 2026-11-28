@@ -16,6 +16,9 @@ import com.yachiqo.spotgo.parking.application.internal.commandservices.ParkingCo
 import com.yachiqo.spotgo.parking.domain.model.aggregates.*;
 import com.yachiqo.spotgo.parking.domain.model.valueobjects.ReservationStatus;
 import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.ReservationRepository;
+import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.GuestParkingSessionRepository;
+import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.ParkingSpotRepository;
+import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.TenantRepository;
 import com.yachiqo.spotgo.profiles.application.internal.ProfilesManagementService;
 import com.yachiqo.spotgo.profiles.domain.model.aggregates.*;
 import com.yachiqo.spotgo.profiles.infrastructure.persistence.jpa.repositories.VehicleRepository;
@@ -23,6 +26,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.*;
@@ -43,12 +48,17 @@ import static org.mockito.Mockito.*;
  "app.parking.lock-cleanup-ms=3600000", "app.monitoring.health-check-ms=3600000"
 })
 @ActiveProfiles("test")
+@RecordApplicationEvents
 class MonitoringIntegrationTest {
  @org.junit.jupiter.api.io.TempDir static java.nio.file.Path evidenceDirectory;
  @org.springframework.test.context.DynamicPropertySource
  static void evidenceProperties(org.springframework.test.context.DynamicPropertyRegistry registry){registry.add("app.monitoring.evidence-directory",()->evidenceDirectory.toString());}
  @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
  @Autowired MonitoringService monitoring;@Autowired MonitoringOccupancyService occupancy;
+ @Autowired MonitoringSubscriptionGateway monitoringSubscriptions;
+ @Autowired TenantRepository tenantRepository;
+ @Autowired ParkingSpotRepository parkingSpots;
+ @Autowired GuestParkingSessionRepository guestSessions;
  @Autowired OccupancySensorRepository sensorRepository;@Autowired OccupancyReadingRepository readingRepository;
  @Autowired SensorHealthEventRepository healthRepository;@Autowired OccupancyConflictRepository conflictRepository;
  @Autowired OccupancyAlertRepository alertRepository;@Autowired CapacitySnapshotRepository snapshotRepository;@Autowired CapacityAlertRepository capacityAlertRepository;@Autowired OccupancyReportRepository reportRepository;
@@ -74,7 +84,7 @@ class MonitoringIntegrationTest {
  @BeforeEach void setup(){
   now.set(Instant.parse("2030-01-01T10:00:00Z"));outcome.set(PaymentStatus.APPROVED);
   when(clock.instant()).thenAnswer(i->now.get());when(clock.getZone()).thenReturn(ZoneOffset.UTC);
-   for(String table:List.of("capacity_alerts","occupancy_alerts","occupancy_reports","capacity_snapshots","occupancy_conflicts","sensor_health_events","occupancy_readings","occupancy_sensors","billing_documents","refunds","reservation_changes","outstanding_balances","additional_charges","subscriptions","payment_attempts",
+   for(String table:List.of("parking_spot_reports","parking_staff","capacity_alerts","occupancy_alerts","occupancy_reports","capacity_snapshots","occupancy_conflicts","sensor_health_events","occupancy_readings","occupancy_sensors","billing_documents","refunds","reservation_changes","outstanding_balances","additional_charges","subscriptions","payment_attempts",
     "parking_sessions","guest_parking_sessions","reservations","digital_parking_maps","floor_plans","parking_spots","parking_zones",
    "driver_classifications","digital_payments","audit_entries","sessions","credentials","role_assignments","passwordResetCodes","tenants","payment_tokens","vehicles","profiles","accounts"))jdbc.update("DELETE FROM "+table);
   when(plans.get("DRIVER_TEST")).thenReturn(driverPlan);when(plans.get("TENANT_TEST")).thenReturn(tenantPlan);when(plans.all()).thenReturn(List.of(driverPlan,tenantPlan));
@@ -109,6 +119,65 @@ class MonitoringIntegrationTest {
  OccupancySensor sensor(ParkingSpot spot){return monitoring.register(admin,spot.getId(),SensorProtocol.HTTP,Map.of(),now.get().minusSeconds(60),OccupancyStatus.AVAILABLE,now.get(),new BigDecimal("99.00"));}
  OccupancyReading reading(OccupancySensor sensor,OccupancyStatus status){return monitoring.receive(admin,sensor.getId(),status,now.get(),new BigDecimal("99.00"));}
  void advance(long seconds){now.set(now.get().plusSeconds(seconds));}
+ @Test void localSimulatorReportsReservationsAndDiscoversNewlyPaidSpots(ApplicationEvents events){
+  var catalog=new SubscriptionPlans();
+  when(plans.get("TENANT_MONTHLY")).thenReturn(catalog.get("TENANT_MONTHLY"));
+  when(plans.snapshotForTenant(anyMap(),anyCollection())).thenAnswer(i->catalog.snapshotForTenant(i.getArgument(0),i.getArgument(1)));
+  when(plans.isSpotPricedTenantPlan(anyMap())).thenAnswer(i->catalog.isSpotPricedTenantPlan(i.getArgument(0)));
+  when(plans.licensedSpotIds(anyMap())).thenAnswer(i->catalog.licensedSpotIds(i.getArgument(0)));
+  when(plans.pricePerIotDevice(anyMap())).thenAnswer(i->catalog.pricePerIotDevice(i.getArgument(0)));
+  var simulator=new LocalSensorSimulator(900,new org.springframework.mock.env.MockEnvironment(),
+   clock,transactionManager,roles,tenantRepository,parkingSpots,sensorRepository,reservations,guestSessions,monitoringSubscriptions,monitoring);
+  simulator.tick();
+  assertEquals(0,sensorRepository.count());
+
+  var membership=billing.subscriptionPayment(admin,"TENANT_MONTHLY",token(admin).getId(),"simulator-membership");
+  billing.process(admin,membership.getId(),false);
+  var existing=sensor(second);
+  long capacitySnapshotsBeforeCycle=snapshotRepository.count();
+  simulator.tick();
+  assertEquals(capacitySnapshotsBeforeCycle+2,snapshotRepository.count());
+  assertEquals("AVAILABLE",occupancy.physicalOccupancy(spot.getId()));
+  var reservation=reserve();payReservation(reservation);
+  now.set(reservation.getStartAt());
+  simulator.tick();
+  assertEquals("OCCUPIED",occupancy.physicalOccupancy(spot.getId()));
+  assertEquals(1,readingRepository.bySensor(existing.getId()).size());
+
+  outcome.set(PaymentStatus.PENDING);
+  var added=parking.createSpot(admin,spot.getZoneId(),"A-03","STANDARD",Map.of());
+  simulator.tick();
+  assertTrue(sensorRepository.activeSpot(added.getId()).isEmpty());
+  var adjustment=payments.findByIdempotencyKey("spot-proration-"+added.getId()).orElseThrow();
+  assertEquals(PaymentStatus.INITIATED,adjustment.getStatus());
+  assertEquals(PaymentStatus.PENDING,billing.process(admin,adjustment.getId(),false).getStatus());
+  assertEquals(0,events.stream(SubscriptionSpotsActivated.class).count());
+  outcome.set(PaymentStatus.APPROVED);
+  billing.reconcile(admin,adjustment.getId());
+  var activations=events.stream(SubscriptionSpotsActivated.class).toList();
+  assertEquals(List.of(new SubscriptionSpotsActivated(tenant.getId(),List.of(added.getId()))),activations);
+  simulator.initializePaidSpots(activations.getFirst());
+  assertEquals("AVAILABLE",occupancy.physicalOccupancy(added.getId()));
+  now.set(reservation.getEndAt());
+  simulator.tick();
+  assertEquals("AVAILABLE",occupancy.physicalOccupancy(spot.getId()));
+
+  var lima=parking.createTenant(superAdmin,"Parking Lima","Demo",Map.of("latitude",0,"longitude",0),Map.of(),rules());
+  var limaAuth=register("lima-admin-test");
+  var limaRole=roles.findByAccountId(limaAuth.accountId()).orElseThrow();
+  limaRole.assign(UserRole.PARKING_ADMIN,lima.getId(),Instant.EPOCH,null,AssignmentStatus.ACTIVE);
+  roles.saveAndFlush(limaRole);
+  var limaAdmin=actor(limaAuth);
+  profiles.create(limaAdmin,"Lima","Admin","900000004");
+  var limaZone=parking.createZone(limaAdmin,lima.getId(),"Floor1-A",Map.of(),"#2563EB");
+  var limaSpot=parking.createSpot(limaAdmin,limaZone.getId(),"A-01","STANDARD",Map.of());
+  var limaMembership=billing.subscriptionPayment(limaAdmin,"TENANT_MONTHLY",token(limaAdmin).getId(),"lima-simulator-membership");
+  billing.process(limaAdmin,limaMembership.getId(),false);
+  advance(30);
+  simulator.tick();
+  assertEquals("AVAILABLE",occupancy.physicalOccupancy(limaSpot.getId()));
+  assertEquals(now.get(),sensorRepository.activeSpot(spot.getId()).getFirst().getLastSeenAt());
+ }
  @Test void sensorRequiresAnApprovedCompanySubscription(){
   assertThrows(MonitoringException.class,()->sensor(spot));
   var p=billing.subscriptionPayment(admin,"TENANT_TEST",token(admin).getId(),"pending-company");
@@ -346,6 +415,40 @@ class MonitoringIntegrationTest {
   assertEquals("CLOSED",closed.path("status").asText());assertEquals("UNAUTHORIZED_OCCUPANCY",closed.path("resolutionClassification").asText());
   assertEquals(resolution.get("resolutionAction"),closed.path("resolutionAction").asText());assertTrue(closed.hasNonNull("closedAt"));
   assertEquals(400,request("POST",path,Map.of("resolutionClassification","OTHER","resolutionAction"," "),adminAuth.accessToken()).statusCode());
+ }
+ @Test void sensorAlertListsItsRecordedHealthReason() throws Exception {
+  companySubscription();
+  var sensor=sensor(spot);
+  journeyJson("POST","/api/v1/sensor-health-events",
+    Map.of("sensorId",sensor.getId(),"health","FAILED","reason","Power failure"),adminAuth.accessToken(),201);
+  var alerts=journeyJson("GET","/api/v1/occupancy-alerts",null,adminAuth.accessToken(),200);
+  assertEquals("Power failure",alerts.get(0).path("sensorReason").asText());
+  assertTrue(alerts.get(0).hasNonNull("healthEventId"));
+  var resolved=journeyJson("POST","/api/v1/occupancy-alerts/"+alerts.get(0).path("alertId").asText()+"/resolve-incident",
+    Map.of("resolutionClassification","SENSOR_RECOVERED","resolutionAction","Verified sensor power restored"),
+    adminAuth.accessToken(),200);
+  assertEquals("CLOSED",resolved.path("status").asText());
+ }
+ @Test void sensorAlertCanBecomeMaintenanceAndResolveItsOriginalIncident() throws Exception {
+  companySubscription();
+  var sensor=sensor(spot);
+  var event=journeyJson("POST","/api/v1/sensor-health-events",
+    Map.of("sensorId",sensor.getId(),"health","FAILED","reason","Power failure"),adminAuth.accessToken(),201);
+  var alert=journeyJson("GET","/api/v1/occupancy-alerts",null,adminAuth.accessToken(),200).get(0);
+  var base="/api/v1/spot-operations";
+  var worker=journeyJson("POST",base+"/staff",Map.of("name","Technician","role","TECHNICIAN"),adminAuth.accessToken(),201);
+  var start=base+"/occupancy-alerts/"+alert.path("alertId").asText()+"/maintenance";
+  var assignment=Map.of("workerId",worker.path("id").asText());
+  var report=journeyJson("POST",start,assignment,adminAuth.accessToken(),200);
+  assertEquals(report.path("id"),journeyJson("POST",start,assignment,adminAuth.accessToken(),200).path("id"));
+  assertEquals(alert.path("alertId"),report.path("occupancyAlertId"));
+  assertEquals("MAINTENANCE",report.path("kind").asText());
+  journeyJson("POST",base+"/reports/"+report.path("id").asText()+"/close",
+    Map.of("action","Verified sensor power restored"),adminAuth.accessToken(),200);
+  var resolved=journeyJson("GET","/api/v1/occupancy-alerts",null,adminAuth.accessToken(),200).get(0);
+  assertEquals("CLOSED",resolved.path("status").asText());
+  assertTrue(journeyJson("GET","/api/v1/sensor-health-events/"+event.path("healthEventId").asText(),
+    null,adminAuth.accessToken(),200).hasNonNull("recoveredAt"));
  }
  @Test void authenticatedHttpFlowReadsAllSevenResourcesWithoutLazySerializationErrors() throws Exception {
   companySubscription();

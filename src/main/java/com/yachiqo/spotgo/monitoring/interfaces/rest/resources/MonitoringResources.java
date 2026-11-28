@@ -28,8 +28,12 @@ public final class MonitoringResources {
  public record ConflictView(UUID conflictId,UUID spotId,UUID reservationId,UUID readingId,UUID tenantId,ConflictType conflictType,Severity severity,Instant detectedAt,ConflictStatus status){
   public static ConflictView of(OccupancyConflict c){return new ConflictView(c.getId(),c.getSpotId(),c.getReservationId(),c.getReadingId(),c.getTenantId(),c.getConflictType(),c.getSeverity(),c.getDetectedAt(),c.getStatus());}
  }
- public record AlertView(UUID alertId,UUID tenantId,UUID healthEventId,UUID conflictId,UUID spotId,AlertType alertType,Severity severity,String evidenceRef,Instant createdAt,Instant acknowledgedAt,Instant closedAt,AlertResolutionClassification resolutionClassification,String resolutionAction,AlertStatus status){
-  public static AlertView of(OccupancyAlert a){return new AlertView(a.getId(),a.getTenantId(),a.getHealthEventId(),a.getConflictId(),a.getSpotId(),a.getAlertType(),a.getSeverity(),a.getEvidenceRef(),a.getCreatedAt(),a.getAcknowledgedAt(),a.getClosedAt(),a.getResolutionClassification(),a.getResolutionAction(),a.getStatus());}
+ public record AlertView(UUID alertId,UUID tenantId,UUID healthEventId,UUID conflictId,UUID spotId,AlertType alertType,Severity severity,String evidenceRef,Instant createdAt,Instant acknowledgedAt,Instant closedAt,AlertResolutionClassification resolutionClassification,String resolutionAction,AlertStatus status,String sensorReason){
+  public static AlertView of(OccupancyAlert a){return of(a,null);}
+  public static AlertView withSensorReason(OccupancyAlert a){
+   return of(a,a.getHealthEvent()==null?null:a.getHealthEvent().getReason());
+  }
+  private static AlertView of(OccupancyAlert a,String sensorReason){return new AlertView(a.getId(),a.getTenantId(),a.getHealthEventId(),a.getConflictId(),a.getSpotId(),a.getAlertType(),a.getSeverity(),a.getEvidenceRef(),a.getCreatedAt(),a.getAcknowledgedAt(),a.getClosedAt(),a.getResolutionClassification(),a.getResolutionAction(),a.getStatus(),sensorReason);}
  }
  public record CapacityAlertView(UUID capacityAlertId,UUID tenantId,UUID zoneId,UUID snapshotId,BigDecimal thresholdPercentage,BigDecimal occupancyPercentage,Severity severity,AlertStatus status,Instant createdAt,Instant acknowledgedAt,Instant resolvedAt){
   public static CapacityAlertView of(CapacityAlert a){return new CapacityAlertView(a.getId(),a.getTenantId(),a.getZoneId(),a.getSnapshotId(),a.getThresholdPercentage(),a.getOccupancyPercentage(),a.getSeverity(),a.getStatus(),a.getCreatedAt(),a.getAcknowledgedAt(),a.getResolvedAt());}

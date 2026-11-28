@@ -45,6 +45,7 @@ public class ParkingZone {
   else if (this.allowedProfileTypes == null) this.allowedProfileTypes = EnumSet.allOf(DriverProfileType.class);
  }
  public UUID getTenantId() { return tenant.getId(); }
+ public void markInfrastructureUpdated(Instant now){updatedAt=Objects.requireNonNull(now);}
  public Set<DriverProfileType> getAllowedProfileTypes() {
   return allowedProfileTypes == null ? EnumSet.allOf(DriverProfileType.class) : Set.copyOf(allowedProfileTypes);
  }

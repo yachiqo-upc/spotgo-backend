@@ -10,6 +10,9 @@ import java.time.Instant;
 import java.util.*;
 
 public interface ReservationChangeRepository extends JpaRepository<ReservationChange, UUID> {
+    @Query("select c from ReservationChange c where c.reservation.spot.id=:spot and c.status=:status and c.endAt>:now")
+    List<ReservationChange> upcomingForSpot(@Param("spot") UUID spot, @Param("status") ReservationChangeStatus status,
+                                            @Param("now") Instant now);
     List<ReservationChange> findByStatus(com.yachiqo.spotgo.parking.domain.model.valueobjects.ReservationChangeStatus status);
     @Query("select c from ReservationChange c where c.reservation.id=:reservationId order by c.createdAt")
     List<ReservationChange> byReservation(@Param("reservationId") UUID reservationId);

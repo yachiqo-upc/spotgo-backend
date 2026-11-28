@@ -18,8 +18,9 @@ public class ParkingBillingAdapter implements ParkingPaymentGateway {
  public ReservationChangeResult beginReschedule(SpotgoUserPrincipal actor,Reservation reservation,Instant start,Instant end,BigDecimal amount){
   return billing.beginReschedule(actor,reservation,start,end,amount);
  }
- public void prepareSpotAddition(SpotgoUserPrincipal actor,UUID tenant){billing.prepareSpotAddition(actor,tenant);}
+ public void prepareSpotAddition(SpotgoUserPrincipal actor,UUID tenant,UUID zone){billing.prepareSpotAddition(actor,tenant,zone);}
  public ParkingPaymentGateway.SpotBillingResult billSpotAddition(SpotgoUserPrincipal actor,ParkingSpot spot){return billing.billSpotAddition(actor,spot);}
+ public ParkingPaymentGateway.SpotBillingResult billSpotAdditions(SpotgoUserPrincipal actor,java.util.List<ParkingSpot> spots,java.util.List<ParkingSpot> retiredNow){return billing.billSpotAdditions(actor,spots,retiredNow);}
  public boolean canActivateSpot(UUID tenant,UUID spot){return billing.canActivateSpot(tenant,spot);}
  public void cancelled(Reservation reservation){billing.cancelled(reservation);}
  public void completed(Reservation reservation,ParkingSession session){billing.completed(reservation,session);}

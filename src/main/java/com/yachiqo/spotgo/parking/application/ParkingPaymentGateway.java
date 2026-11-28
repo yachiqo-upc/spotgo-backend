@@ -14,8 +14,9 @@ public interface ParkingPaymentGateway {
  void requireNoDebt(UUID profileId);
  BigDecimal reservationPrice(UUID profileId,BigDecimal base,Instant now);
  ReservationChangeResult beginReschedule(SpotgoUserPrincipal actor,Reservation reservation,Instant start,Instant end,BigDecimal amount);
- void prepareSpotAddition(SpotgoUserPrincipal actor,UUID tenantId);
+ void prepareSpotAddition(SpotgoUserPrincipal actor,UUID tenantId,UUID zoneId);
  SpotBillingResult billSpotAddition(SpotgoUserPrincipal actor,ParkingSpot spot);
+ SpotBillingResult billSpotAdditions(SpotgoUserPrincipal actor,java.util.List<ParkingSpot> spots,java.util.List<ParkingSpot> retiredNow);
  boolean canActivateSpot(UUID tenantId,UUID spotId);
  void cancelled(Reservation reservation);
  void completed(Reservation reservation,ParkingSession session);

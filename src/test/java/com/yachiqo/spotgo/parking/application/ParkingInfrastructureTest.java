@@ -50,8 +50,11 @@ class ParkingInfrastructureTest {
  @Autowired DigitalParkingMapRepository maps;
  @Autowired ReservationLifecycleService lifecycle;
  @Autowired JdbcTemplate jdbc;
+ @Autowired com.yachiqo.spotgo.billing.application.BillingService billing;
  @LocalServerPort int port;
  @MockitoBean Clock clock;
+ @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+ com.yachiqo.spotgo.monitoring.application.MonitoringOccupancyService occupancy;
  @MockitoBean PasswordResetNotificationService notifications;
  AtomicReference<Instant> now=new AtomicReference<>();
  ObjectMapper json=new ObjectMapper().findAndRegisterModules();
@@ -66,6 +69,9 @@ class ParkingInfrastructureTest {
  SpotgoUserPrincipal principal(AuthenticatedUserResource auth){return authentication.authenticate(jwt.parseAccessToken(auth.accessToken()));}
  AuthenticatedUserResource register(String name){return iam.signUp(name+"@example.com","Password123!","TEST");}
  @BeforeEach void setup(){
+  jdbc.update("DELETE FROM parking_staff_spot_assignments");
+  jdbc.update("DELETE FROM parking_spot_reports");
+  jdbc.update("DELETE FROM parking_staff");
   now.set(Instant.parse("2030-01-01T10:00:00Z"));when(clock.instant()).thenAnswer(i->now.get());when(clock.getZone()).thenReturn(ZoneOffset.UTC);
 
   for(String table:List.of("favorite_tenants","capacity_alerts","occupancy_alerts","occupancy_reports","capacity_snapshots","occupancy_conflicts","sensor_health_events","occupancy_readings","occupancy_sensors","billing_documents", "refunds","reservation_changes", "outstanding_balances", "additional_charges", "subscriptions", "payment_attempts", "parking_sessions","guest_parking_sessions","reservations","digital_parking_maps","floor_plans","parking_spots","parking_zones",
@@ -99,6 +105,207 @@ class ParkingInfrastructureTest {
   builder.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
   try(var client=HttpClient.newHttpClient()){return client.send(builder.build(),HttpResponse.BodyHandlers.ofString());}
  }
+ @Test void uploadedFloorPlanPublishesFiveRealSpotsAndRetiresOnlyUnusedSpots() throws Exception {
+  var image=planImage(5);
+  var preview=request("POST","/api/v1/floor-plans/preview",Map.of("image",image),adminAuth.accessToken());
+  assertEquals(200,preview.statusCode(),preview.body());
+  assertEquals(5,json.readTree(preview.body()).path("spots").size());
+
+  var evCode=json.readTree(preview.body()).path("spots").get(1).path("code").asText();
+  var body=Map.of("zoneId",zone.getId(),"expectedVersion",0,"image",image,"spotTypes",Map.of(evCode,List.of("EV","COVERED")));
+  var published=request("POST","/api/v1/floor-plans/publish-image",body,adminAuth.accessToken());
+  assertEquals(200,published.statusCode(),published.body());
+  var result=json.readTree(published.body());
+  assertEquals(1,result.path("version").asInt());
+  var spots=queries.spots(driver,zone.getId());
+  assertEquals(5,spots.size());
+  var ev=spots.stream().filter(p->p.getCode().equals(evCode)).findFirst().orElseThrow();
+  assertEquals("EV",ev.getSpotType());
+  assertEquals(true,ev.getFeatures().get("ev_charger"));
+  assertEquals(true,ev.getFeatures().get("covered"));
+  var editTypesPath="/api/v1/floor-plans/zones/"+zone.getId()+"/spot-types";
+  var edit=request("PUT",editTypesPath,Map.of("expectedVersion",1,"spotTypes",Map.of(evCode,"ACCESSIBLE")),adminAuth.accessToken());
+  assertEquals(200,edit.statusCode(),edit.body());
+  var edited=queries.spots(driver,zone.getId()).stream().filter(p->p.getId().equals(ev.getId())).findFirst().orElseThrow();
+  assertEquals("ACCESSIBLE",edited.getSpotType());
+  assertTrue(Boolean.TRUE.equals(edited.getFeatures().get("accessible")));
+  assertFalse(edited.getFeatures().containsKey("ev_charger"));
+  assertTrue(spots.stream().anyMatch(p->p.getId().equals(spot.getId())&&Boolean.TRUE.equals(p.getFeatures().get("covered"))));
+  var elementIds=new HashSet<String>();
+  result.path("elements").forEach(e->elementIds.add(e.path("spot_id").asText()));
+  assertEquals(new HashSet<>(spots.stream().map(p->p.getId().toString()).toList()),elementIds);
+
+  // Seeded plans have image bytes but may use a demo reference in storage.
+  jdbc.update("UPDATE floor_plans SET file_reference = ? WHERE zone_id = ?", "demo://floor-plan/floor1-a", zone.getId());
+  var current=request("GET","/api/v1/floor-plans/current?zoneId="+zone.getId(),null,adminAuth.accessToken());
+  assertEquals(200,current.statusCode(),current.body());
+  var currentPlan=json.readTree(current.body());
+  assertTrue(currentPlan.path("hasImage").asBoolean());
+  assertEquals(result.path("fileReference"),currentPlan.path("fileReference"));
+  var imageRequest=HttpRequest.newBuilder(URI.create("http://localhost:"+port+currentPlan.path("fileReference").asText()))
+      .header("Authorization","Bearer "+adminAuth.accessToken()).GET().build();
+  try(var client=HttpClient.newHttpClient()){
+   var downloaded=client.send(imageRequest,HttpResponse.BodyHandlers.ofByteArray());
+   assertEquals(200,downloaded.statusCode());assertArrayEquals(image,downloaded.body());
+  }
+
+  var replace=Map.of("zoneId",zone.getId(),"expectedVersion",1,"image",planImage(1));
+  var held=reserve();
+  assertEquals(409,request("POST","/api/v1/floor-plans/publish-image",replace,adminAuth.accessToken()).statusCode());
+  assertEquals(5,queries.spots(driver,zone.getId()).size());
+  commands.cancel(driver,held.getId());
+  jdbc.update("UPDATE reservations SET status='OVERSTAYED', start_at=?, end_at=? WHERE reservation_id=?",
+   now.get().minusSeconds(7200).atOffset(ZoneOffset.UTC),now.get().minusSeconds(3600).atOffset(ZoneOffset.UTC),held.getId());
+  commands.updateSpot(admin,second.getId(),"A-02","STANDARD",Map.of(),OperationalStatus.MAINTENANCE);
+  assertEquals(409,request("POST","/api/v1/floor-plans/publish-image",replace,adminAuth.accessToken()).statusCode());
+  commands.updateSpot(admin,second.getId(),"A-02","STANDARD",Map.of(),OperationalStatus.ACTIVE);
+  var replaced=request("POST","/api/v1/floor-plans/publish-image",replace,adminAuth.accessToken());
+  assertEquals(200,replaced.statusCode(),replaced.body());
+  assertEquals(2,json.readTree(replaced.body()).path("version").asInt());
+  assertEquals(List.of(spot.getId()),queries.spots(driver,zone.getId()).stream().map(ParkingSpot::getId).toList());
+  assertEquals(5,jdbc.queryForObject("select count(*) from parking_spots where zone_id=?",Integer.class,zone.getId()));
+  assertEquals(409,request("POST","/api/v1/floor-plans/publish-image",replace,adminAuth.accessToken()).statusCode());
+ }
+
+ @Test void createsZoneAndPublishesPlanTogether() throws Exception {
+  var card=billing.registerToken(admin,"simulated-visa-4242");
+  var membership=billing.subscriptionPayment(admin,"TENANT_MONTHLY",card.getId(),"new-floor-membership");
+  billing.process(admin,membership.getId(),false);
+  billing.reconcile(admin,membership.getId());
+  var body=Map.of("newZone",Map.of("name","New floor","location",Map.of("address","Test"),"colorCode","#2563EB","status","ACTIVE","allowedProfileTypes",List.of("PRIVATE","EMPLOYEE","TAXI")),
+      "expectedVersion",0,"image",planImage(5));
+  var response=request("POST","/api/v1/floor-plans/publish-image",body,adminAuth.accessToken());
+  assertEquals(200,response.statusCode(),response.body());
+  var zoneId=UUID.fromString(json.readTree(response.body()).path("zoneId").asText());
+  var savedSpots=queries.spots(driver,zoneId);
+  assertEquals(5,savedSpots.size());
+  assertTrue(savedSpots.stream().allMatch(s->s.getOperationalStatus()==OperationalStatus.INACTIVE));
+  assertEquals("INITIATED",json.readTree(response.body()).path("billing").path("status").asText());
+  assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM floor_plans WHERE zone_id=?",Integer.class,zoneId));
+ }
+
+ @Test void spotReportsPersistWorkerMaintenanceAndCriticalProblem() throws Exception {
+  var base="/api/v1/spot-operations";
+  var worker=request("POST",base+"/staff",Map.of("name","Test technician","role","TECHNICIAN"),adminAuth.accessToken());
+  assertEquals(201,worker.statusCode(),worker.body());
+  var workerId=json.readTree(worker.body()).path("id").asText();
+  var report=request("POST",base+"/reports",Map.of("spotId",spot.getId(),"kind","MAINTENANCE","reason","ELECTRICAL","severity","MEDIUM","workerId",workerId),adminAuth.accessToken());
+  assertEquals(201,report.statusCode(),report.body());
+  var reportId=json.readTree(report.body()).path("id").asText();
+  assertEquals(OperationalStatus.MAINTENANCE,commands.spot(spot.getId()).getOperationalStatus());
+  assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM parking_spot_reports WHERE spot_id=? AND worker_id=?",Integer.class,spot.getId(),UUID.fromString(workerId)));
+  var problem=request("POST",base+"/reports",Map.of("spotId",second.getId(),"kind","PROBLEM","reason","OTHER",
+    "subject","Unauthorized occupancy","failureType","Unauthorized vehicle","severity","CRITICAL"),adminAuth.accessToken());
+  assertEquals(201,problem.statusCode(),problem.body());
+  assertEquals("CRITICAL",json.readTree(problem.body()).path("severity").asText());
+  assertEquals("Unauthorized occupancy",json.readTree(problem.body()).path("subject").asText());
+  assertEquals(403,request("GET",base+"/reports",null,driverAuth.accessToken()).statusCode());
+  assertEquals(2,json.readTree(request("GET",base+"/reports",null,adminAuth.accessToken()).body()).size());
+  var closed=request("POST",base+"/reports/"+reportId+"/close",Map.of("action","Repaired wiring"),adminAuth.accessToken());
+  assertEquals(200,closed.statusCode(),closed.body());
+  assertEquals(OperationalStatus.ACTIVE,commands.spot(spot.getId()).getOperationalStatus());
+ }
+
+ @Test void problemReportStartsAndClosesMaintenanceInTheSameRow() throws Exception {
+  var base="/api/v1/spot-operations";
+  var worker=request("POST",base+"/staff",Map.of("name","Maintenance technician","role","TECHNICIAN"),adminAuth.accessToken());
+  assertEquals(201,worker.statusCode(),worker.body());
+  var workerId=UUID.fromString(json.readTree(worker.body()).path("id").asText());
+  var problem=request("POST",base+"/reports",Map.of("spotId",spot.getId(),"kind","PROBLEM",
+      "reason","LEAK","failureType","Water leak","details","Water on floor","severity","HIGH"),adminAuth.accessToken());
+  assertEquals(201,problem.statusCode(),problem.body());
+  var reportId=UUID.fromString(json.readTree(problem.body()).path("id").asText());
+  var reportPath=base+"/reports/"+reportId;
+  var start=now.get().plusSeconds(60);
+  var unavailable=queries.availability(driver,zone.getId(),start,start.plusSeconds(1800)).stream()
+      .filter(item->item.spotId().equals(spot.getId())).findFirst().orElseThrow();
+  assertFalse(unavailable.bookable());
+  assertEquals("OPEN_PROBLEM_REPORT",unavailable.reason());
+  assertThrows(ParkingException.class,this::reserve);
+  now.set(now.get().plusSeconds(60));
+  var started=request("POST",reportPath+"/maintenance",Map.of("workerId",workerId),adminAuth.accessToken());
+  assertEquals(200,started.statusCode(),started.body());
+  assertEquals("MAINTENANCE",json.readTree(started.body()).path("kind").asText());
+  assertEquals(now.get().toString(),json.readTree(started.body()).path("maintenanceStartedAt").asText());
+  assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM parking_spot_reports WHERE id=? AND worker_id=? AND details=? AND failure_type=?",Integer.class,reportId,workerId,"Water on floor","Water leak"));
+  assertEquals(OperationalStatus.MAINTENANCE,commands.spot(spot.getId()).getOperationalStatus());
+  assertThrows(ParkingException.class,this::reserve);
+  var resolved=request("POST",reportPath+"/close",Map.of("action","Maintenance completed"),adminAuth.accessToken());
+  assertEquals(200,resolved.statusCode(),resolved.body());
+  assertNotNull(jdbc.queryForObject("SELECT closed_at FROM parking_spot_reports WHERE id=?",java.sql.Timestamp.class,reportId));
+  assertEquals(OperationalStatus.ACTIVE,commands.spot(spot.getId()).getOperationalStatus());
+  assertNotNull(reserve().getId());
+ }
+
+ @Test void driverReportsReachParkingAdminWithReservedSpot() throws Exception {
+  var reservation=reserve();
+  var path="/api/v1/spot-operations/driver-reports";
+  var general=Map.of("reservationId",reservation.getId(),"subject","Ventilation",
+      "details","Second floor extractor is not working");
+  assertEquals(403,request("POST",path,general,otherAuth.accessToken()).statusCode());
+  var response=request("POST",path,general,driverAuth.accessToken());
+  assertEquals(201,response.statusCode(),response.body());
+  assertEquals(spot.getId().toString(),json.readTree(response.body()).path("spotId").asText());
+  assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM parking_spot_reports WHERE reservation_id=? AND spot_id=?",Integer.class,reservation.getId(),spot.getId()));
+  var reports=request("GET","/api/v1/spot-operations/reports",null,adminAuth.accessToken());
+  assertEquals(200,reports.statusCode(),reports.body());
+  assertEquals(spot.getCode(),json.readTree(reports.body()).get(0).path("spotCode").asText());
+  assertEquals(OperationalStatus.ACTIVE,commands.spot(spot.getId()).getOperationalStatus());
+ }
+
+ @Test void replacingPlanChargesGrowthFromTheLatestPublishedCount() throws Exception {
+  var card=billing.registerToken(admin,"simulated-visa-4242");
+  var membership=billing.subscriptionPayment(admin,"TENANT_MONTHLY",card.getId(),"replacement-membership");
+  billing.process(admin,membership.getId(),false);
+  billing.reconcile(admin,membership.getId());
+
+  var image=planImage(2);
+  var original=new com.yachiqo.spotgo.parking.infrastructure.imaging.FloorPlanDetector().detect(image);
+  var first=original.spots().getFirst();
+  var second=original.spots().getLast();
+  var reduced=new com.yachiqo.spotgo.parking.infrastructure.imaging.FloorPlanDetector.Detection("image/png",List.of(first));
+  var shrunk=commands.publishDetectedFloorPlan(admin,zone.getId(),null,0,image,reduced,Map.of());
+  assertNull(shrunk.billing());
+  assertEquals(1,billing.sensorLimit(tenant.getId()));
+  assertEquals(new BigDecimal("32.00"),billing.reconcile(admin,membership.getId()).getAmount());
+
+  var restored=commands.publishDetectedFloorPlan(admin,zone.getId(),null,1,image,original,Map.of());
+  assertEquals(new BigDecimal("1.00"),restored.billing().amount());
+  assertEquals(1,queries.spots(driver,zone.getId()).stream().filter(s->s.getOperationalStatus()==OperationalStatus.ACTIVE).count());
+  billing.process(admin,restored.billing().paymentId(),false);
+  billing.reconcile(admin,restored.billing().paymentId());
+
+  var recoded=new com.yachiqo.spotgo.parking.infrastructure.imaging.FloorPlanDetector.Spot(
+   "B-01",second.x(),second.y(),second.width(),second.height());
+  var reused=new com.yachiqo.spotgo.parking.infrastructure.imaging.FloorPlanDetector.Detection("image/png",List.of(first,recoded));
+  assertNull(commands.publishDetectedFloorPlan(admin,zone.getId(),null,2,image,reused,Map.of()).billing());
+  var reusedSpot=queries.spots(driver,zone.getId()).stream().filter(s->s.getCode().equals("B-01")).findFirst().orElseThrow();
+  assertEquals(OperationalStatus.ACTIVE,reusedSpot.getOperationalStatus());
+  assertTrue(billing.spotLicensed(tenant.getId(),reusedSpot.getId()));
+
+  var expanded=new com.yachiqo.spotgo.parking.infrastructure.imaging.FloorPlanDetector.Detection("image/png",List.of(first,recoded,second));
+  var growth=commands.publishDetectedFloorPlan(admin,zone.getId(),null,3,image,expanded,Map.of());
+  assertEquals(new BigDecimal("1.00"),growth.billing().amount());
+  assertEquals("INITIATED",growth.billing().status());
+  assertEquals(2,queries.spots(driver,zone.getId()).stream().filter(s->s.getOperationalStatus()==OperationalStatus.ACTIVE).count());
+  assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM refunds",Integer.class));
+ }
+
+ private byte[] planImage(int count) throws Exception {
+  var image=new java.awt.image.BufferedImage(320,160,java.awt.image.BufferedImage.TYPE_INT_RGB);
+  var graphics=image.createGraphics();
+  try{
+   graphics.setColor(java.awt.Color.WHITE);graphics.fillRect(0,0,320,160);
+   for(int i=0;i<count;i++){
+    graphics.setColor(java.awt.Color.BLACK);graphics.fillRect(12+i*44,30,36,58);
+    graphics.setColor(java.awt.Color.WHITE);graphics.fillRect(15+i*44,33,30,52);
+   }
+  }finally{graphics.dispose();}
+  var stream=new java.io.ByteArrayOutputStream();
+  javax.imageio.ImageIO.write(image,"png",stream);
+  return stream.toByteArray();
+ }
+
  @Test void seederLoadsNewParkingTablesAndJsonRules() throws Exception {
   new com.yachiqo.spotgo.shared.infrastructure.persistence.jpa.seeder.DbSeeder(jdbc,new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()).run();
   var seeded=queries.tenant(UUID.fromString("00000000-0000-4000-8000-000000000021"));
@@ -106,9 +313,9 @@ class ParkingInfrastructureTest {
   var demoTenantId=UUID.fromString("00000000-0000-4000-8000-000000000022");
   assertEquals("Miraflores Parking",queries.tenant(demoTenantId).getName());
   var demoZoneId=UUID.fromString("00000000-0000-4000-8000-000000000033");
-  assertEquals(2,queries.spots(driver,demoZoneId).size());
+  assertEquals(6,queries.spots(driver,demoZoneId).size());
   var seededMap=maps.findById(UUID.fromString("00000000-0000-4000-8000-000000000151")).orElseThrow();
-  assertEquals(2,seededMap.getElements().size());
+  assertEquals(24,seededMap.getElements().size());
   assertEquals("CLOSED",jdbc.queryForObject("SELECT status FROM guest_parking_sessions WHERE guest_session_id=?",String.class,UUID.fromString("00000000-0000-4000-8000-000000000171")));
  }
  @Test void nativeUuidTablesAndRelationshipsArePresent(){
@@ -117,10 +324,12 @@ class ParkingInfrastructureTest {
   UUID zoneTenant=jdbc.queryForObject("SELECT tenant_id FROM parking_zones WHERE zone_id=?",UUID.class,zone.getId());assertEquals(tenant.getId(),zoneTenant);
   assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->jdbc.update("UPDATE parking_zones SET tenant_id=? WHERE zone_id=?",UUID.randomUUID(),zone.getId()));
  }
- @Test void createsPendingReservationWithServerIdentityAndCeilingPrice(){
-  var r=reserve();assertEquals(ReservationStatus.PENDING_PAYMENT,r.getStatus());assertNull(r.getPaymentId());
+ @Test void createsPendingHalfHourReservationWithProportionalPrice(){
+  var start=now.get().plusSeconds(60);
+  var r=commands.reserve(driver,spot.getId(),vehicle.getId(),start,start.plusSeconds(1800));
+  assertEquals(ReservationStatus.PENDING_PAYMENT,r.getStatus());assertNull(r.getPaymentId());
   assertEquals(vehicle.getProfileId(),r.getProfileId());assertEquals(tenant.getId(),r.getTenantId());
-  assertEquals(new BigDecimal("10.00"),r.getAmount());assertEquals(now.get().plusSeconds(600),r.getLockExpiresAt());
+  assertEquals(new BigDecimal("2.50"),r.getAmount());assertEquals(now.get().plusSeconds(600),r.getLockExpiresAt());
  }
  @Test void ownershipAndTenantScopesAreEnforced(){
   assertThrows(org.springframework.security.access.AccessDeniedException.class,()->commands.reserve(other,spot.getId(),vehicle.getId(),now.get().plusSeconds(60),now.get().plusSeconds(3600)));
@@ -171,7 +380,7 @@ class ParkingInfrastructureTest {
  }
  @Test void overstayMarksReservationAndCreatesBillingCharge(){
   var r=reserve();UUID id=UUID.randomUUID();payment(id,r.getProfileId(),r.getAmount(),"APPROVED");commands.confirm(driver,r.getId(),id);
-  now.set(r.getStartAt());var s=commands.enter(admin,r.getId());now.set(r.getEndAt().plusSeconds(301));commands.exit(admin,s.getId());
+  now.set(r.getStartAt());var s=commands.enter(admin,r.getId());now.set(r.getEndAt().plusSeconds(360));commands.exit(admin,s.getId());
   assertEquals(ReservationStatus.OVERSTAYED,reservations.findById(r.getId()).orElseThrow().getStatus());
   assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM additional_charges WHERE reservation_id=?",Integer.class,r.getId()));
  }
@@ -181,12 +390,24 @@ class ParkingInfrastructureTest {
   assertNotNull(commands.reserve(other,spot.getId(),otherVehicle.getId(),r.getStartAt(),r.getEndAt()));
  }
  @Test void guestFlowHasNoProfileAndCanRegularizePhysicalPayment(){
+  assertThrows(ParkingException.class,()->commands.guestEnter(admin,spot.getId(),"abc-123",PhysicalPaymentMethod.CASH));
+  doReturn("AVAILABLE").when(occupancy).physicalOccupancy(spot.getId());
   var g=commands.guestEnter(admin,spot.getId(),"abc-123",PhysicalPaymentMethod.CASH);
   assertNull(g.getExitAt());assertFalse(g.isPhysicalPaymentConfirmed());assertEquals("ABC-123",g.getManualPlate());
   assertThrows(ParkingException.class,()->commands.guestEnter(admin,spot.getId(),"otro",PhysicalPaymentMethod.POS));
   now.set(now.get().plusSeconds(5400));var exited=commands.guestExit(admin,g.getId(),false);
-  assertEquals(new BigDecimal("10.00"),exited.getCalculatedAmount());assertEquals(GuestSessionStatus.PENDING_REVIEW,exited.getStatus());
+  assertEquals(new BigDecimal("7.50"),exited.getCalculatedAmount());assertEquals(GuestSessionStatus.PENDING_REVIEW,exited.getStatus());
   assertEquals(GuestSessionStatus.CLOSED,commands.guestPaid(admin,g.getId()).getStatus());
+ }
+ @Test void reservationOperatorDetailsAreScopedToTheParkingAdministrator() throws Exception {
+  var reservation=reserve();
+  var path="/api/v1/reservations/"+reservation.getId()+"/operator-details";
+  var response=request("GET",path,null,adminAuth.accessToken());
+  assertEquals(200,response.statusCode(),response.body());
+  var details=json.readTree(response.body());
+  assertEquals(vehicle.getPlate(),details.path("plate").asText());
+  assertFalse(details.path("driverName").asText().isBlank());
+  assertEquals(403,request("GET",path,null,driverAuth.accessToken()).statusCode());
  }
  @Test void inactiveSpotAndSuspendedTenantCannotBeReserved(){
   commands.updateSpot(admin,spot.getId(),"A-01","STANDARD",Map.of(),OperationalStatus.MAINTENANCE);
@@ -275,7 +496,75 @@ class ParkingInfrastructureTest {
   }
  @Test void tariffsValidatePeriodAndRoundOnlyWhenNeeded(){
   var t=now.get();assertEquals(new BigDecimal("5.00"),ParkingTariffs.price(rules(),t,t.plusSeconds(3600)));
-  assertEquals(new BigDecimal("10.00"),ParkingTariffs.price(rules(),t,t.plusSeconds(3601)));
+  assertEquals(new BigDecimal("5.00"),ParkingTariffs.price(rules(),t,t.plusSeconds(3601)));
   assertThrows(IllegalArgumentException.class,()->ParkingTariffs.validate(Map.of("tariff_rules",Map.of("period_minutes",0,"price_per_period",5))));
+ }
+ @Test void employeeScheduleBlocksOnlyItsAssignedHours() throws Exception {
+  var base="/api/v1/spot-operations";
+  var worker=request("POST",base+"/staff",Map.of("name","Ana","role","GENERAL","roleLabel","Security"),adminAuth.accessToken());
+  assertEquals(201,worker.statusCode(),worker.body());
+  var workerId=json.readTree(worker.body()).path("id").asText();
+  assertEquals("Security",json.readTree(worker.body()).path("roleLabel").asText());
+  var day=now.get().atZone(ZoneId.of("America/Lima")).getDayOfWeek().getValue();
+  var body=Map.of("spotId",spot.getId(),"workerId",workerId,"days",List.of(day),"startMinute",300,"endMinute",360);
+  var assignment=request("POST",base+"/staff-assignments",body,adminAuth.accessToken());
+  assertEquals(201,assignment.statusCode(),assignment.body());
+  var saved=json.readTree(assignment.body());
+  assertTrue(saved.path("activeNow").asBoolean());
+  var audit=request("GET","/api/v1/audit-entries/parking",null,adminAuth.accessToken());
+  assertEquals(200,audit.statusCode(),audit.body());
+  var auditEntries=json.readTree(audit.body()).path("entries");
+  assertTrue(auditEntries.findValuesAsText("action").contains("parking.employee.spot_assigned"));
+  assertTrue(auditEntries.findValuesAsText("spot_code").contains(spot.getCode()));
+  assertEquals(409,request("POST",base+"/staff-assignments",body,adminAuth.accessToken()).statusCode());
+  var earlier=now.get().plusSeconds(60);
+  var condition=queries.availability(driver,zone.getId(),earlier,earlier.plusSeconds(900)).stream()
+      .filter(item->item.spotId().equals(spot.getId())).findFirst().orElseThrow();
+  assertEquals("EMPLOYEE_ASSIGNMENT",condition.reason());
+  assertThrows(ParkingException.class,()->commands.reserve(driver,spot.getId(),vehicle.getId(),earlier,earlier.plusSeconds(900)));
+  var later=now.get().plusSeconds(3600);
+  assertNotNull(commands.reserve(driver,spot.getId(),vehicle.getId(),later,later.plusSeconds(1800)).getId());
+  assertEquals(204,request("DELETE",base+"/staff-assignments/"+saved.path("id").asText(),null,adminAuth.accessToken()).statusCode());
+  assertNotNull(commands.reserve(driver,spot.getId(),vehicle.getId(),earlier,earlier.plusSeconds(900)).getId());
+ }
+
+ @Test void auditCapturesDriverReservationAndPersonalLanguageChange() throws Exception {
+  var start=now.get().plusSeconds(60);
+  var reservation=request("POST","/api/v1/reservations",Map.of("spotId",spot.getId(),"vehicleId",vehicle.getId(),
+      "startAt",start.toString(),"endAt",start.plusSeconds(1800).toString()),driverAuth.accessToken());
+  assertEquals(201,reservation.statusCode(),reservation.body());
+  var language=request("POST","/api/v1/audit-entries/language",Map.of("before","en-US","after","es-419"),driverAuth.accessToken());
+  assertEquals(204,language.statusCode(),language.body());
+  assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM audit_entries WHERE action='app.language.changed' AND account_id=? AND tenant_id IS NULL",Integer.class,driver.getAccountId()));
+  var history=request("GET","/api/v1/audit-entries/parking",null,adminAuth.accessToken());
+  assertEquals(200,history.statusCode(),history.body());
+  assertTrue(json.readTree(history.body()).path("entries").findValuesAsText("action").contains("parking.reservation.created"));
+  assertFalse(history.body().contains("app.language.changed"));
+  assertEquals(403,request("GET","/api/v1/audit-entries/parking",null,driverAuth.accessToken()).statusCode());
+  var adminLanguage=request("POST","/api/v1/audit-entries/language",
+      Map.of("before","en-US","after","es-419"),adminAuth.accessToken());
+  assertEquals(204,adminLanguage.statusCode(),adminLanguage.body());
+  var updatedHistory=request("GET","/api/v1/audit-entries/parking",null,adminAuth.accessToken());
+  assertEquals(200,updatedHistory.statusCode(),updatedHistory.body());
+  assertTrue(updatedHistory.body().contains("app.language.changed"));
+  assertTrue(updatedHistory.body().contains("es-419"));
+ }
+
+ @Test void tenantConfigurationControlsTheHoursForAllItsSpots() throws Exception {
+  var updatedRules=new HashMap<>(rules());
+  updatedRules.put("district","Miraflores");
+  updatedRules.put("coexistence_rules",List.of("Keep emergency access clear."));
+  updatedRules.put("operating_hours",Map.of("opens_at_minutes",360,"closes_at_minutes",480));
+  var response=request("PUT","/api/v1/tenants/"+tenant.getId(),Map.of(
+    "name","Parking Demo","address","Av. Larco, Miraflores","coordinates",Map.of("latitude",0,"longitude",0),
+    "contactData",Map.of(),"rules",updatedRules,"status","ACTIVE"),adminAuth.accessToken());
+  assertEquals(200,response.statusCode(),response.body());
+  assertEquals(List.of("Keep emergency access clear."),queries.tenant(tenant.getId()).getRules().get("coexistence_rules"));
+  var closedStart=now.get().plusSeconds(60);
+  assertTrue(queries.availability(driver,zone.getId(),closedStart,closedStart.plusSeconds(1800)).stream()
+      .allMatch(item->!item.bookable()&&"OUTSIDE_OPERATING_HOURS".equals(item.reason())));
+  assertThrows(ParkingException.class,()->commands.reserve(driver,spot.getId(),vehicle.getId(),closedStart,closedStart.plusSeconds(1800)));
+  var openStart=now.get().plusSeconds(3600);
+  assertEquals(new BigDecimal("2.50"),commands.reserve(driver,spot.getId(),vehicle.getId(),openStart,openStart.plusSeconds(1800)).getAmount());
  }
 }

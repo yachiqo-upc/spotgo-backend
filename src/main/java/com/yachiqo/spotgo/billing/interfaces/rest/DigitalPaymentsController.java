@@ -30,7 +30,7 @@ public class DigitalPaymentsController {
  public DigitalPaymentsController(BillingService service,BillingQueryService queries,SubscriptionPlans plans){this.service=service;this.queries=queries;this.plans=plans;}
 
  @GetMapping @Operation(summary="List authorized payments",description="Returns the authenticated profile's payments; SUPER_ADMIN can perform an administrative query.")
- public List<PaymentView> list(@AuthenticationPrincipal SpotgoUserPrincipal actor){return queries.payments(actor).stream().map(PaymentView::of).toList();}
+ public List<PaymentView> list(@AuthenticationPrincipal SpotgoUserPrincipal actor){return queries.payments(actor).stream().map(p->PaymentView.of(p,service.adjustmentZoneName(p))).toList();}
  @GetMapping("/{paymentId}") @Operation(summary="Get an authorized payment", description = "Returns the requested payment after checking that it belongs to the caller or is within the SUPER_ADMIN scope.")
  public PaymentView get(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID paymentId){return PaymentView.of(queries.payment(actor,paymentId));}
  @PostMapping("/reservations/{reservationId}") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('DRIVER')") @Operation(summary="Create a payment for my reservation",description="Uses the reservation amount and sets reservations.payment_id. Repeating the same idempotencyKey and request returns the existing operation; reusing the key with a different request returns 409.")

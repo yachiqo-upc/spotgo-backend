@@ -13,7 +13,7 @@ public final class ParkingResources {
  public record TenantBody(@NotBlank String name,@NotBlank String address,
   @NotNull @Schema(example="{\"latitude\":-12.0464,\"longitude\":-77.0428}") Map<String,Object> coordinates,
   @NotNull Map<String,Object> contactData,
-  @NotNull @Schema(example="{\"tariff_rules\":{\"period_minutes\":60,\"price_per_period\":5,\"rounding\":\"CEILING\"},\"lock_duration_minutes\":10,\"overstay_tolerance_minutes\":5,\"allocation_rules\":{},\"coexistence_rules\":[]}") Map<String,Object> rules,
+  @NotNull @Schema(example="{\"tariff_rules\":{\"period_minutes\":60,\"price_per_period\":5,\"rounding\":\"PRORATED\"},\"lock_duration_minutes\":10,\"overstay_tolerance_minutes\":5,\"allocation_rules\":{},\"coexistence_rules\":[]}") Map<String,Object> rules,
   @Schema(description="ACTIVE is used on creation; provide a value when updating.") TenantStatus status) {}
  public record ZoneBody(@NotBlank String name,@NotNull Map<String,Object> location,@NotBlank @Schema(example="#2563EB") String colorCode,ZoneStatus status,
   @Schema(description="Driver profile types allowed to use this zone. Omit on creation to allow all types; omit on update to preserve the current list.",example="[\"TAXI\",\"EMPLOYEE\"]") Set<DriverProfileType> allowedProfileTypes) {}
@@ -28,7 +28,7 @@ public final class ParkingResources {
  public record GuestBody(@NotNull UUID spotId,@NotBlank String manualPlate,@NotNull PhysicalPaymentMethod physicalPaymentMethod) {}
  public record GuestExitBody(boolean physicalPaymentConfirmed) {}
  public record TenantView(UUID tenantId,String name,TenantStatus status,Map<String,Object> coordinates,String address,Map<String,Object> contactData,Map<String,Object> rules,Instant createdAt,Instant updatedAt) {
-  public static TenantView of(Tenant t){return new TenantView(t.getId(),t.getName(),t.getStatus(),t.getCoordinates(),t.getAddress(),t.getContactData(),t.getRules(),t.getCreatedAt(),t.getUpdatedAt());}
+  public static TenantView of(Tenant t){return new TenantView(t.getId(),t.getName(),t.getStatus(),t.getCoordinates(),t.getAddress(),t.publicContactData(),t.getRules(),t.getCreatedAt(),t.getUpdatedAt());}
  }
  public record ZoneView(UUID zoneId,UUID tenantId,String name,Map<String,Object> location,String colorCode,Set<DriverProfileType> allowedProfileTypes,ZoneStatus status,Instant createdAt,Instant updatedAt) {
   public static ZoneView of(ParkingZone z){return new ZoneView(z.getId(),z.getTenantId(),z.getName(),z.getLocation(),z.getColorCode(),z.getAllowedProfileTypes(),z.getStatus(),z.getCreatedAt(),z.getUpdatedAt());}

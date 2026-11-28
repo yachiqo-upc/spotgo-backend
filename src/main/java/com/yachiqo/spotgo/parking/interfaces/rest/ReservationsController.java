@@ -42,6 +42,11 @@ public class ReservationsController {
   public List<ReservationChangeView> changes(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID reservationId){
    return queries.reservationChanges(actor,reservationId).stream().map(ReservationChangeView::of).toList();
   }
+  @GetMapping("/{reservationId}/operator-details") @PreAuthorize("hasRole('PARKING_ADMIN')")
+  public ParkingQueryServiceImpl.ReservationOperatorDetails operatorDetails(
+      @AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID reservationId) {
+   return queries.reservationOperatorDetails(actor,reservationId);
+  }
   @GetMapping(value="/{reservationId}/receipt",produces=MediaType.APPLICATION_PDF_VALUE) @PreAuthorize("hasAnyRole('DRIVER','PARKING_ADMIN','SUPER_ADMIN')")
   @Operation(summary="Download an informational reservation receipt",description="Returns a non-fiscal PDF after the reservation payment has been approved.")
   public ResponseEntity<byte[]> receipt(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID reservationId){
@@ -54,7 +59,7 @@ public class ReservationsController {
   public Map<String,Object> emailReceipt(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID reservationId){
    receipts.email(actor,reservationId);return Map.of("status","SENT","informational",true);
   }
- @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('DRIVER')") @Operation(summary="Reserve a parking spot and create a temporary hold",description="Creates a PENDING_PAYMENT reservation with paymentId set to NULL. Validates an active vehicle owned by the caller, an operational spot, and a non-overlapping time interval. The base amount is calculated in PEN and rounded up. Subscription discounts are applied by Billing.")
+ @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('DRIVER')") @Operation(summary="Reserve a parking spot and create a temporary hold",description="Creates a PENDING_PAYMENT reservation with paymentId set to NULL. Validates an active vehicle owned by the caller, an operational spot, and a non-overlapping time interval. The base amount is prorated by elapsed time in PEN and rounded to cents. Subscription discounts are applied by Billing.")
  @ApiResponse(responseCode="201",description="Reservation is awaiting payment and the hold is active.")
   public ReservationView create(@AuthenticationPrincipal SpotgoUserPrincipal actor,@Valid @RequestBody ReserveBody body){return ReservationView.of(commands.reserve(actor,body.spotId(),body.vehicleId(),body.startAt(),body.endAt()));}
   @PostMapping("/{reservationId}/reschedule") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('DRIVER')")

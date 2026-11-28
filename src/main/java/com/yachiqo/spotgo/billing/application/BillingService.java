@@ -14,6 +14,7 @@ import com.yachiqo.spotgo.parking.application.ParkingPaymentGateway;
 import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.*;
 import com.yachiqo.spotgo.shared.application.events.SpotgoDomainEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ import static com.yachiqo.spotgo.billing.domain.model.valueobjects.BillingValues
 
 @Service @Transactional(readOnly=true)
 public class BillingService {
+ @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
  private final PaymentTokenRepository tokens;
  private final DigitalPaymentRepository payments;
  private final PaymentAttemptRepository attempts;
@@ -43,6 +45,7 @@ public class BillingService {
  private final SubscriptionPlans plans;
  private final PaymentProvider provider;
   private final SpotgoDomainEventPublisher domainEvents;
+ private final ApplicationEventPublisher events;
  private final Clock clock;
  private final int retrySeconds;
  private final int debtHours;
@@ -50,7 +53,8 @@ public class BillingService {
   public BillingService(PaymentTokenRepository tokens,DigitalPaymentRepository payments,PaymentAttemptRepository attempts,
    SubscriptionRepository subscriptions,AdditionalChargeRepository charges,OutstandingBalanceRepository balances,
    RefundRepository refunds,BillingDocumentRepository documents,ReservationRepository reservations,ReservationChangeRepository reservationChanges,TenantRepository tenants,ParkingSpotRepository parkingSpots,
-   BillingAccess access,SubscriptionPlans plans,PaymentProvider provider,SpotgoDomainEventPublisher domainEvents,Clock clock,
+   BillingAccess access,SubscriptionPlans plans,PaymentProvider provider,SpotgoDomainEventPublisher domainEvents,
+   ApplicationEventPublisher events,Clock clock,
   @Value("${app.billing.retry-delay-seconds:60}") int retrySeconds,
   @Value("${app.billing.debt-due-hours:24}") int debtHours,
   @Value("${app.billing.overstay-charge-basis:AFTER_TOLERANCE}") String basis) {
@@ -59,6 +63,7 @@ public class BillingService {
    this.access=access;this.plans=plans;this.provider=provider;this.domainEvents=domainEvents;this.clock=clock;this.retrySeconds=retrySeconds;this.debtHours=debtHours;
   if(retrySeconds<1||debtHours<1||!Set.of("AFTER_TOLERANCE","TOTAL_EXCESS").contains(basis))throw new IllegalArgumentException("Invalid billing policy.");
   afterTolerance=basis.equals("AFTER_TOLERANCE");
+  this.events=events;
  }
  public static BillingException missing(String resource){return new BillingException(HttpStatus.NOT_FOUND,resource+" not found");}
  public static BillingException conflict(String reason){return new BillingException(HttpStatus.CONFLICT,reason);}
@@ -133,7 +138,7 @@ public class BillingService {
   return active.isEmpty()?null:active.get(0);
  }
  @Transactional
- public void prepareSpotAddition(SpotgoUserPrincipal actor,UUID tenantId){
+ public void prepareSpotAddition(SpotgoUserPrincipal actor,UUID tenantId,UUID zoneId){
   access.tenant(actor,tenantId);var profile=access.profile(actor);access.lockProfile(profile.getId());
   tenants.lock(tenantId).orElseThrow(()->missing("Tenant"));
   var active=activeTenantSubscription(tenantId,clock.instant());
@@ -144,24 +149,47 @@ public class BillingService {
    return;
   }
   if(!plans.isSpotPricedTenantPlan(active.getPlan()))return;
-  var existingIds=parkingSpots.byTenant(tenantId).stream().map(ParkingSpot::getId).map(UUID::toString).collect(java.util.stream.Collectors.toSet());
+  var existingIds=parkingSpots.byZone(zoneId).stream().filter(s->!s.retiredFromFloorPlan())
+   .map(ParkingSpot::getId).map(UUID::toString).collect(java.util.stream.Collectors.toSet());
   var licensedIds=plans.licensedSpotIds(active.getPlan());
-  if(!licensedIds.containsAll(existingIds))throw conflict("Resolve the pending charge for the previous parking spot before adding another.");
+  if(!licensedIds.containsAll(existingIds))throw conflict("Open Billing and resolve the Additional spots payment for this floor before changing its spots.");
  }
  @Transactional
  public ParkingPaymentGateway.SpotBillingResult billSpotAddition(SpotgoUserPrincipal actor,ParkingSpot spot){
-  UUID tenantId=spot.getTenantId();access.tenant(actor,tenantId);
+  return billSpotAdditions(actor,List.of(spot),List.of());
+ }
+ @Transactional
+ public ParkingPaymentGateway.SpotBillingResult billSpotAdditions(SpotgoUserPrincipal actor,List<ParkingSpot> additions,List<ParkingSpot> retiredNow){
+  if(additions.isEmpty()&&retiredNow.isEmpty())return null;
+  var first=additions.isEmpty()?retiredNow.getFirst():additions.getFirst();
+  UUID tenantId=first.getTenantId();access.tenant(actor,tenantId);
   var profile=access.profile(actor);access.lockProfile(profile.getId());
   var tenant=tenants.lock(tenantId).orElseThrow(()->missing("Tenant"));
   var subscription=activeTenantSubscription(tenantId,clock.instant());
   if(subscription==null||!plans.isSpotPricedTenantPlan(subscription.getPlan()))return null;
 
-  var currentSpotIds=parkingSpots.byTenant(tenantId).stream().map(ParkingSpot::getId).toList();
   var licensed=plans.licensedSpotIds(subscription.getPlan());
-  var added=currentSpotIds.stream().map(UUID::toString).filter(id->!licensed.contains(id)).toList();
-  if(added.isEmpty())return null;
-  if(added.size()!=1||!added.contains(spot.getId().toString()))
-   throw conflict("Resolve the pending charge for the previous parking spot before adding another.");
+  var added=additions.stream().map(ParkingSpot::getId).toList();
+  long paidRemovals=retiredNow.stream().filter(s->licensed.contains(s.getId().toString())).count();
+  // Transfer licenses only from spots removed in this publication.
+  int reusedCount=(int)Math.min(added.size(),paidRemovals);
+  var reused=added.subList(0,reusedCount);
+  var chargeable=added.subList(reusedCount,added.size());
+  var released=new ArrayList<>(parkingSpots.byZone(first.getZoneId()).stream()
+   .filter(s->s.retiredFromFloorPlan()&&licensed.contains(s.getId().toString()))
+   .map(ParkingSpot::getId).toList());
+  // Clear legacy licenses retained by older versions when restoring a spot.
+  added.stream().filter(id->licensed.contains(id.toString())).forEach(released::add);
+  if(!released.isEmpty()||!reused.isEmpty()){
+   replaceLicensedSpots(subscription,released,reused);
+  }
+
+  BigDecimal prorated=proratedDevicePrice(subscription,chargeable.size(),clock.instant());
+  if(prorated.signum()<=0){
+   if(!chargeable.isEmpty())addLicensedSpots(subscription,chargeable);
+   additions.forEach(s->s.setOperationalStatus(OperationalStatus.ACTIVE));parkingSpots.saveAllAndFlush(additions);
+   return null;
+  }
 
   UUID defaultTokenId=tenant.getDefaultPaymentTokenId();
   if(defaultTokenId==null)throw conflict("Set a default payment method for the tenant before adding parking spots.");
@@ -169,22 +197,17 @@ public class BillingService {
   access.owner(actor,token.getProfile());
   if(!token.usable(clock.instant()))throw conflict("The tenant's default payment method is revoked or expired.");
 
-  var newPlan=plans.snapshotForTenant(subscription.getPlan(),currentSpotIds);
-  BigDecimal prorated=proratedDevicePrice(subscription,added.size(),clock.instant());
-  if(prorated.signum()<=0){
-   subscription.updatePlan(newPlan);subscriptions.saveAndFlush(subscription);
-   spot.setOperationalStatus(OperationalStatus.ACTIVE);parkingSpots.saveAndFlush(spot);
-   return null;
-  }
-
-  spot.setOperationalStatus(OperationalStatus.INACTIVE);parkingSpots.saveAndFlush(spot);
-  String key="spot-proration-"+spot.getId();
-  String request=encodeSubscriptionAdjustmentRequest(subscription.getId(),spot.getId(),newPlan);
-  String requestHash=hash(PaymentOperationType.SUBSCRIPTION_ADJUSTMENT,spot.getId(),token.getId(),profile,prorated);
+  var pending=Set.copyOf(chargeable);
+  additions.forEach(s->s.setOperationalStatus(pending.contains(s.getId())?OperationalStatus.INACTIVE:OperationalStatus.ACTIVE));
+  parkingSpots.saveAllAndFlush(additions);
+  UUID firstChargeable=chargeable.getFirst();
+  String key="spot-proration-"+firstChargeable;
+  if(payments.findByIdempotencyKey(key).isPresent())key+="-"+UUID.randomUUID();
+  String request=encodeSubscriptionAdjustmentRequest(subscription.getId(),chargeable);
+  String requestHash=hash(PaymentOperationType.SUBSCRIPTION_ADJUSTMENT,firstChargeable,token.getId(),profile,prorated);
   var payment=create(profile,token,PaymentOperationType.SUBSCRIPTION_ADJUSTMENT,prorated,key,requestHash);
   payment.subscriptionAdjustmentRequest(request);payments.saveAndFlush(payment);
-  var processed=process(actor,payment.getId(),false);
-  return new ParkingPaymentGateway.SpotBillingResult(processed.getId(),processed.getAmount(),processed.getCurrency(),processed.getStatus().name());
+  return new ParkingPaymentGateway.SpotBillingResult(payment.getId(),payment.getAmount(),payment.getCurrency(),payment.getStatus().name());
  }
  private BigDecimal proratedDevicePrice(Subscription subscription,long newSpotCount,Instant now){
   if(newSpotCount<1)return BigDecimal.ZERO.setScale(2);
@@ -305,7 +328,7 @@ public class BillingService {
   if(!configured.get("audience").equals(driver?"DRIVER":"PARKING_ADMIN"))throw new AccessDeniedException("This plan is not available for your role.");
   UUID tenantId=driver?null:actor.getTenantId();if(!driver)access.tenant(actor,tenantId);
   requireNoOpenSubscription(profile.getId(),tenantId);
-  var plan=tenantId==null?configured:plans.snapshotForTenant(configured,parkingSpots.byTenant(tenantId).stream().map(ParkingSpot::getId).toList());
+  var plan=tenantId==null?configured:plans.snapshotForTenant(configured,currentPlanSpotIds(tenantId));
   String reference=encodeSubscriptionRequest(plan,tenantId);
   BigDecimal amount=positive(new BigDecimal(plan.get("price").toString()));
   var p=create(profile,ownToken(actor,tokenId),PaymentOperationType.SUBSCRIPTION,amount,key,hash(PaymentOperationType.SUBSCRIPTION,tenantId,tokenId,profile,amount));
@@ -316,17 +339,20 @@ public class BillingService {
   if(!configured.get("audience").equals(driver?"DRIVER":"PARKING_ADMIN"))throw new AccessDeniedException("This plan is not available for your role.");
   if(driver)return configured;
   UUID tenantId=actor.getTenantId();access.tenant(actor,tenantId);
-  return plans.snapshotForTenant(configured,parkingSpots.byTenant(tenantId).stream().map(ParkingSpot::getId).toList());
+  return plans.snapshotForTenant(configured,currentPlanSpotIds(tenantId));
+ }
+ private List<UUID> currentPlanSpotIds(UUID tenantId){
+  return parkingSpots.byTenant(tenantId).stream().filter(spot->!spot.retiredFromFloorPlan()).map(ParkingSpot::getId).toList();
  }
  private record SubscriptionRequest(Map<String,Object> plan,UUID tenantId) {}
- private record SubscriptionAdjustmentRequest(UUID subscriptionId,List<UUID> spotIds,Map<String,Object> plan) {}
+ private record SubscriptionAdjustmentRequest(UUID subscriptionId,List<UUID> spotIds) {}
  private String encodeSubscriptionRequest(Map<String,Object> plan,UUID tenant){
   try{return "subscription-request:"+new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(Map.of("plan",plan,"tenant",tenant==null?"":tenant.toString()));}
   catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalArgumentException("Invalid plan.",e);}
  }
- private String encodeSubscriptionAdjustmentRequest(UUID subscriptionId,UUID spotId,Map<String,Object> plan){
+ private String encodeSubscriptionAdjustmentRequest(UUID subscriptionId,List<UUID> spotIds){
   try{return "subscription-adjustment:"+new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
-   Map.of("subscriptionId",subscriptionId.toString(),"spotIds",List.of(spotId.toString()),"plan",plan));}
+   Map.of("subscriptionId",subscriptionId.toString(),"spotIds",spotIds));}
   catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalArgumentException("Invalid subscription adjustment.",e);}
  }
  private SubscriptionRequest subscriptionRequest(DigitalPayment p){
@@ -344,8 +370,7 @@ public class BillingService {
    var mapper=new com.fasterxml.jackson.databind.ObjectMapper();
    var node=mapper.readTree(p.getResultReference().substring("subscription-adjustment:".length()));
    var spots=new ArrayList<UUID>();for(var id:node.withArray("spotIds"))spots.add(UUID.fromString(id.asText()));
-   Map<String,Object> plan=mapper.convertValue(node.get("plan"),new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
-   return new SubscriptionAdjustmentRequest(UUID.fromString(node.path("subscriptionId").asText()),List.copyOf(spots),plan);
+   return new SubscriptionAdjustmentRequest(UUID.fromString(node.path("subscriptionId").asText()),List.copyOf(spots));
   }catch(Exception e){throw conflict("Invalid subscription adjustment request.");}
  }
  private void requireNoOpenSubscription(UUID profile,UUID tenant){
@@ -421,7 +446,7 @@ public class BillingService {
    case SUBSCRIPTION -> {
      var request=subscriptionRequest(payment);
      if(request.tenantId()!=null&&plans.isSpotPricedTenantPlan(request.plan())){
-      var current=parkingSpots.byTenant(request.tenantId()).stream().map(ParkingSpot::getId).map(UUID::toString).collect(java.util.stream.Collectors.toSet());
+      var current=currentPlanSpotIds(request.tenantId()).stream().map(UUID::toString).collect(java.util.stream.Collectors.toSet());
       if(!plans.licensedSpotIds(request.plan()).equals(current))throw conflict("The parking spots have changed. Request a new quote before processing the payment.");
      }
      requireNoOpenSubscription(payment.getProfileId(),request.tenantId());
@@ -532,12 +557,19 @@ public class BillingService {
   };
   attempt.finish(outcome,result.errorCode(),state==PaymentStatus.REJECTED?now.plusSeconds(retrySeconds):null,now);
   attempts.saveAndFlush(attempt);payments.saveAndFlush(p);
+  // Approval replaces the adjustment request with the subscription URL.
+  UUID adjustmentTenantId = previousStatus != state && p.getOperationType() == PaymentOperationType.SUBSCRIPTION_ADJUSTMENT
+      ? paymentTenantId(p) : null;
   if(state==PaymentStatus.APPROVED)approved(p);
   else if(state==PaymentStatus.REJECTED && p.getOperationType()==PaymentOperationType.ADDITIONAL_CHARGE)
    unpaid(charges.byPayment(p.getId()).orElseThrow(()->conflict("Charge is not associated.")));
-  if(previousStatus!=p.getStatus())publishPaymentEvent(p);
+  if(previousStatus!=p.getStatus()){
+   UUID tenantId = p.getOperationType()==PaymentOperationType.SUBSCRIPTION_ADJUSTMENT
+       ? adjustmentTenantId : paymentTenantId(p);
+   publishPaymentEvent(p,tenantId);
+  }
  }
- private void publishPaymentEvent(DigitalPayment payment){
+ private void publishPaymentEvent(DigitalPayment payment,UUID tenantId){
   PaymentStatus status=payment.getStatus();
   String type;
   if(status==PaymentStatus.APPROVED){
@@ -550,7 +582,6 @@ public class BillingService {
    };
   }else if(status==PaymentStatus.REJECTED)type="billing.payment.rejected";
   else type="billing.payment.status_changed";
-   UUID tenantId=paymentTenantId(payment);
   Map<String,String> data=Map.of("payment_id",payment.getId().toString(),"operation_type",payment.getOperationType().name(),"status",status.name());
   domainEvents.publish(type,"Payments & Billing","DigitalPayment",payment.getId(),tenantId,
    List.of(payment.getProfile().getAccountId()),data);
@@ -634,19 +665,45 @@ public class BillingService {
   }
  private void applySubscriptionAdjustment(DigitalPayment payment){
   var request=subscriptionAdjustmentRequest(payment);
+  var owner=subscriptions.findById(request.subscriptionId()).orElseThrow(()->missing("Subscription")).getTenantId();
+  tenants.lock(owner).orElseThrow(()->missing("Tenant"));
   var subscription=subscriptions.lock(request.subscriptionId()).orElseThrow(()->missing("Subscription"));
+  entityManager.refresh(subscription,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
   var now=clock.instant();
   if(!subscription.activeAt(now)||!now.isBefore(SubscriptionPlans.periodEnd(subscription))){
    requestRefundInternal(payment,payment.getAmount(),"LATE_SPOT_PRORATION_APPROVAL");
    return;
   }
-  subscription.updatePlan(request.plan());subscriptions.saveAndFlush(subscription);
+  addLicensedSpots(subscription,request.spotIds());
+  var activated=new ArrayList<UUID>();
   for(UUID spotId:request.spotIds()){
    var spot=parkingSpots.lock(spotId).orElseThrow(()->missing("Parking spot"));
    if(!spot.getTenantId().equals(subscription.getTenantId()))throw conflict("The parking spot belongs to another tenant.");
-   spot.setOperationalStatus(OperationalStatus.ACTIVE);parkingSpots.saveAndFlush(spot);
+   if(!spot.retiredFromFloorPlan()&&spot.getOperationalStatus()==OperationalStatus.INACTIVE){
+    spot.setOperationalStatus(OperationalStatus.ACTIVE);
+    activated.add(spotId);
+   }
+   parkingSpots.saveAndFlush(spot);
   }
-  payment.result(PaymentStatus.APPROVED,payment.getProviderOperationRef(),"/api/v1/subscriptions/"+subscription.getId(),now);
+  if(!activated.isEmpty())events.publishEvent(new SubscriptionSpotsActivated(owner,activated));
+ }
+ private void addLicensedSpots(Subscription subscription,List<UUID> added){
+  replaceLicensedSpots(subscription,List.of(),added);
+ }
+ private void replaceLicensedSpots(Subscription subscription,List<UUID> retired,List<UUID> added){
+  var licensed=new LinkedHashSet<UUID>();
+  plans.licensedSpotIds(subscription.getPlan()).stream().map(UUID::fromString).forEach(licensed::add);
+  licensed.removeAll(retired);
+  licensed.addAll(added);
+  subscription.updatePlan(plans.snapshotForTenant(subscription.getPlan(),licensed));
+  subscriptions.saveAndFlush(subscription);
+ }
+ @Transactional(readOnly=true)
+ public String adjustmentZoneName(DigitalPayment payment){
+  if(payment.getOperationType()!=PaymentOperationType.SUBSCRIPTION_ADJUSTMENT||
+     !payment.getResultReference().startsWith("subscription-adjustment:"))return null;
+  var ids=subscriptionAdjustmentRequest(payment).spotIds();
+  return ids.isEmpty()?null:parkingSpots.findById(ids.getFirst()).map(s->s.getZone().getName()).orElse(null);
  }
  public void requireApproved(UUID id,UUID profile,BigDecimal amount){
   var p=payments.findById(id).orElseThrow(()->missing("Payment"));
