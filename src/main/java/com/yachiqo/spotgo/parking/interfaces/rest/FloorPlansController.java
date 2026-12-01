@@ -29,6 +29,11 @@ public class FloorPlansController {
  private final ParkingCommandServiceImpl commands; private final ParkingQueryServiceImpl queries;
  public FloorPlansController(ParkingCommandServiceImpl commands,ParkingQueryServiceImpl queries){this.commands=commands;this.queries=queries;}
 
+ @GetMapping("/published-spots")
+ @Operation(summary="Read published spot placement for an accessible zone",description="Returns the spot IDs, codes and normalized rectangle coordinates from the currently published map. Draft maps and the uploaded image are excluded.")
+ public List<Map<String,Object>> publishedSpots(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID zoneId) {
+  return queries.publishedSpotGeometry(actor,zoneId);
+ }
  @GetMapping @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="List floor plans in my zone", description = "Returns floor plans registered for the zone managed by the authenticated parking administrator.")
  public List<PlanView> list(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID zoneId){return queries.plans(actor,zoneId).stream().map(PlanView::of).toList();}
  @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="Create a floor plan",description="Creates a DRAFT floor plan with publishedAt set to NULL. A version cannot be reused within the same zone.")

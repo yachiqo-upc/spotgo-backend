@@ -441,6 +441,40 @@ class ParkingInfrastructureTest {
   var z2=commands.createZone(admin,tenant.getId(),"Otro",Map.of(),"#000000");var p=commands.createPlan(admin,z2.getId(),1,"demo");
   assertThrows(ParkingException.class,()->commands.createMap(admin,p.getId(),1,List.of(Map.of("type","SPOT","spot_id",spot.getId().toString()))));
  }
+ @Test void driverReadsPublishedGeometryAndAllTimelineSlotsForAnAllowedFloor() throws Exception {
+  var plan=commands.createPlan(admin,zone.getId(),1,"demo/floor-plan.png");
+  var map=commands.createMap(admin,plan.getId(),1,List.of(Map.of("type","SPOT","spot_id",spot.getId().toString(),
+   "code",spot.getCode(),"x",0.1,"y",0.2,"width",0.08,"height",0.16,"other","hidden")));
+  var geometryPath="/api/v1/floor-plans/published-spots?zoneId="+zone.getId();
+  var draft=request("GET",geometryPath,null,driverAuth.accessToken());
+  assertEquals(200,draft.statusCode(),draft.body());
+  assertEquals(0,json.readTree(draft.body()).size());
+  commands.publishPlan(admin,plan.getId(),false);
+  commands.publishMap(admin,map.getId(),false);
+  var geometry=request("GET",geometryPath,null,driverAuth.accessToken());
+  assertEquals(200,geometry.statusCode(),geometry.body());
+  var element=json.readTree(geometry.body()).get(0);
+  assertEquals(spot.getId().toString(),element.path("spot_id").asText());
+  assertEquals(0.1,element.path("x").asDouble());
+  assertFalse(element.has("other"));
+
+  var reservation=reserve();
+  var timeline="/api/v1/parking-spots/"+spot.getId()+"/timeline?zoneId="+zone.getId()+"&date=2030-01-01";
+  var availability=request("GET",timeline,null,driverAuth.accessToken());
+  assertEquals(200,availability.statusCode(),availability.body());
+  var slots=json.readTree(availability.body());
+  assertEquals(48,slots.size());
+  assertFalse(slots.get(10).asBoolean());
+  assertFalse(slots.get(11).asBoolean());
+  var edit=request("GET",timeline+"&reservationId="+reservation.getId(),null,driverAuth.accessToken());
+  assertEquals(200,edit.statusCode(),edit.body());
+  assertTrue(json.readTree(edit.body()).get(11).asBoolean(),edit.body());
+  assertEquals(403,request("GET",timeline+"&reservationId="+reservation.getId(),null,otherAuth.accessToken()).statusCode());
+
+  commands.updateZone(admin,zone.getId(),zone.getName(),zone.getLocation(),zone.getColorCode(),zone.getStatus(),Set.of(DriverProfileType.TAXI));
+  assertEquals(403,request("GET",geometryPath,null,driverAuth.accessToken()).statusCode());
+  assertEquals(403,request("GET",timeline,null,driverAuth.accessToken()).statusCode());
+ }
  @Test void availabilityIsDerivedAndDoesNotClaimPhysicalOccupancy(){
   var r=reserve();var available=queries.availability(driver,zone.getId(),r.getStartAt(),r.getEndAt());
   assertFalse(available.stream().filter(a->a.spotId().equals(spot.getId())).findFirst().orElseThrow().bookable());

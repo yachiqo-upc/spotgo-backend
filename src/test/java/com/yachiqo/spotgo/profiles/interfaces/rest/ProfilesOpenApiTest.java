@@ -98,7 +98,10 @@ class ProfilesOpenApiTest {
                 operationCount++;
             }
         }
-        assertEquals(164, operationCount);
+        assertEquals(167, operationCount);
+        assertTrue(paths.path("/api/v1/floor-plans/published-spots").has("get"));
+        assertTrue(paths.path("/api/v1/parking-spots/{spotId}/timeline").has("get"));
+        assertTrue(paths.path("/api/v1/billing-documents/mine").has("get"));
         assertTrue(paths.path("/api/v1/business-billing").has("get"));
         assertTrue(paths.path("/api/v1/business-billing").has("put"));
         assertTrue(paths.path("/api/v1/spot-operations/reports").has("get"));
