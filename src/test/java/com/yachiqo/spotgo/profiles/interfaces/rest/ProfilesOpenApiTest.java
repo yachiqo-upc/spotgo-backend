@@ -98,7 +98,12 @@ class ProfilesOpenApiTest {
                 operationCount++;
             }
         }
-        assertEquals(144, operationCount);
+        assertEquals(164, operationCount);
+        assertTrue(paths.path("/api/v1/business-billing").has("get"));
+        assertTrue(paths.path("/api/v1/business-billing").has("put"));
+        assertTrue(paths.path("/api/v1/spot-operations/reports").has("get"));
+        assertTrue(api("03-parking").path("paths").has("/api/v1/spot-operations/reports"));
+        assertTrue(api("04-payments-billing").path("paths").has("/api/v1/business-billing"));
     }
 
     @Test void unauthenticatedProfileRequestMatchesDocumented401() throws Exception {

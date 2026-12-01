@@ -44,9 +44,9 @@ Run the application:
 
 Swagger UI is available at /swagger-ui/index.html. The OpenAPI document is available at /v3/api-docs.
 
-### Local occupancy sensor simulator
+### Academic occupancy sensor simulator
 
-Set `APP_MONITORING_SIMULATOR_ENABLED=true` in the backend run configuration with the `dev` profile. The simulator is disabled by default and is unavailable in the `production` profile. Each cycle discovers all active tenants with an assigned parking administrator and a subscription that covers sensors, including tenants added after startup.
+The simulator runs in `dev` and in the academic `production` deployment. In production it is limited to the two seeded tenants and can be disabled with `APP_MONITORING_SIMULATOR_ENABLED=false`. A demo reset starts a new simulated subscription period for those tenants. The simulator still requires an active parking administrator and a plan that covers the spot.
 
 Every 30 seconds the simulator finds active, paid spots, registers a simulated sensor where needed, and sends readings through the regular Monitoring service. It also reports for the seeded demo sensors and leaves other existing sensors alone. Approval of a subscription adjustment also triggers a first reading for the newly activated spots after the payment transaction commits. Change the regular interval with `APP_MONITORING_SIMULATOR_INTERVAL_MS`.
 
@@ -122,7 +122,7 @@ Google sign-in accepts a Google ID token at `POST /api/v1/authentication/google`
 
 Event delivery is in-process and asynchronous, not backed by a durable queue or outbox. A process failure after commit or a rejected FCM request can therefore prevent a push from arriving; the application records the failure in its logs.
 
-Production loads the sample records from `src/main/resources/db.json` and uses Hibernate schema update. The seeder inserts missing fixture IDs and leaves existing rows unchanged. `db.json` does not contain a `SUPER_ADMIN`; the first production superadmin is created from the bootstrap environment variables. All other seeded demo accounts use `DEMO_ACCOUNT_PASSWORD`. Database schema updates are not a substitute for versioned migrations when a production database already contains data.
+The academic production deployment uses Hibernate `ddl-auto=create` to recreate the mapped tables at every startup, including deployments and restarts. The seeder then loads the bundled `src/main/resources/db.json`. Changes made through the apps after a reset will be lost at the next startup. Keep `DEMO_ACCOUNT_PASSWORD`, `SUPERADMIN_BOOTSTRAP_EMAIL` and `SUPERADMIN_BOOTSTRAP_PASSWORD` available in Render. The bootstrap recreates the SuperAdmin, and the seeder creates the demo accounts.
 
 ## Container
 

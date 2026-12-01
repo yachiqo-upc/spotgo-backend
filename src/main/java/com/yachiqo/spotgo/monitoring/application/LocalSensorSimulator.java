@@ -38,10 +38,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
-@Profile("dev & !production")
+@Profile({"dev", "production"})
 @ConditionalOnProperty(name = "app.monitoring.simulator.enabled", havingValue = "true")
 public class LocalSensorSimulator {
     private static final Logger LOG = LoggerFactory.getLogger(LocalSensorSimulator.class);
@@ -52,6 +53,7 @@ public class LocalSensorSimulator {
 
     private final Duration overstay;
     private final Map<UUID, Mode> spotModes;
+    private final Set<UUID> scopedTenants;
     private final Clock clock;
     private final TransactionTemplate transaction;
     private final RoleAssignmentRepository roles;
@@ -74,6 +76,9 @@ public class LocalSensorSimulator {
         this.spotModes = Binder.get(environment)
                 .bind("app.monitoring.simulator.spot-modes", Bindable.mapOf(UUID.class, Mode.class))
                 .orElse(Map.of());
+        this.scopedTenants = Set.copyOf(Binder.get(environment)
+                .bind("app.monitoring.simulator.tenant-ids", Bindable.listOf(UUID.class))
+                .orElseGet(java.util.List::of));
         this.clock = clock;
         this.transaction = new TransactionTemplate(transactions);
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -124,6 +129,7 @@ public class LocalSensorSimulator {
     }
 
     private SpotgoUserPrincipal simulatorActor(UUID tenantId) {
+        if (!scopedTenants.isEmpty() && !scopedTenants.contains(tenantId)) return null;
         var admins = roles.findEffectiveAccountIdsByTenantAndRole(
                 tenantId, UserRole.PARKING_ADMIN, AssignmentStatus.ACTIVE, clock.instant());
         if (admins.isEmpty() || subscriptions.sensorLimit(tenantId) < 1) return null;

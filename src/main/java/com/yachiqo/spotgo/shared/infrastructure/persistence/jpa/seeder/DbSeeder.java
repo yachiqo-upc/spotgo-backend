@@ -3,6 +3,7 @@ package com.yachiqo.spotgo.shared.infrastructure.persistence.jpa.seeder;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,6 +54,9 @@ public class DbSeeder implements CommandLineRunner {
     @Value("${app.seeder.demo-password:Password123!}")
     private String demoPassword = "Password123!";
 
+    @Value("${app.seeder.rebase-demo-tenant-subscriptions:false}")
+    private boolean rebaseDemoTenantSubscriptions;
+
     public DbSeeder(JdbcTemplate jdbc, PasswordEncoder encoder) {
         this.jdbc = jdbc;
         this.encoder = encoder;
@@ -67,6 +71,17 @@ public class DbSeeder implements CommandLineRunner {
         JsonNode data;
         try (var input = new ClassPathResource("db.json").getInputStream()) {
             data = JSON.readTree(input);
+        }
+        if (rebaseDemoTenantSubscriptions) {
+            String startedAt = Instant.now().toString();
+            for (JsonNode subscription : data.path("subscriptions")) {
+                if (subscription instanceof ObjectNode fixture
+                        && "PARKING_ADMIN".equals(fixture.path("plan").path("audience").asText())
+                        && "ACTIVE".equals(fixture.path("status").asText())
+                        && fixture.path("end_at").isNull()) {
+                    fixture.put("start_at", startedAt);
+                }
+            }
         }
         Map<String, Table> schema = inspectSchema();
         String passwordHash = encoder.encode(demoPassword);

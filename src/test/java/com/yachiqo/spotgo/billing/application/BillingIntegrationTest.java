@@ -581,8 +581,8 @@ class BillingIntegrationTest {
  }
  @Test void seederLoadsAllCurrentTablesWithRealFkRelationships() throws Exception{
   new com.yachiqo.spotgo.shared.infrastructure.persistence.jpa.seeder.DbSeeder(jdbc,new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()).run();
-  assertEquals(5,jdbc.queryForObject("SELECT COUNT(*) FROM digital_payments WHERE idempotency_key like 'demo-%' OR payment_id IN (?, ?, ?)",Integer.class,UUID.fromString("00000000-0000-4000-8000-000000000081"),UUID.fromString("00000000-0000-4000-8000-000000000082"),UUID.fromString("00000000-0000-4000-8000-000000000083")));
-  assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM subscriptions",Integer.class));assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM outstanding_balances",Integer.class));
+  assertEquals(6,jdbc.queryForObject("SELECT COUNT(*) FROM digital_payments WHERE idempotency_key like 'demo-%' OR payment_id IN (?, ?, ?)",Integer.class,UUID.fromString("00000000-0000-4000-8000-000000000081"),UUID.fromString("00000000-0000-4000-8000-000000000082"),UUID.fromString("00000000-0000-4000-8000-000000000083")));
+  assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM subscriptions",Integer.class));assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM outstanding_balances",Integer.class));
   var fixture=subscriptions.findById(UUID.fromString("00000000-0000-4000-8000-000000000191")).orElseThrow();assertNotNull(fixture.getPaymentId());assertNotNull(fixture.getPlan().get("price"));
  }
  @Test void allImplementedFixtureTablesHaveExactlyTheDocumentedColumns() throws Exception {

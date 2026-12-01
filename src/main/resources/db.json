@@ -1,1620 +1,2183 @@
 {
-    "accounts":  [
-                     {
-                         "account_id":  "00000000-0000-4000-8000-000000000001",
-                         "email":  "ana.admin@example.com",
-                         "status":  "ACTIVE",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     },
-                     {
-                         "account_id":  "00000000-0000-4000-8000-000000000002",
-                         "email":  "juan.driver@example.com",
-                         "status":  "ACTIVE",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     },
-                     {
-                         "account_id":  "00000000-0000-4000-8000-000000000003",
-                         "email":  "sofia.driver@example.com",
-                         "status":  "ACTIVE",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     }
-                 ],
-    "credentials":  [
-                        {
-                            "credential_id":  "00000000-0000-4000-8000-000000000101",
-                            "account_id":  "00000000-0000-4000-8000-000000000001",
-                            "authentication_method":  "PASSWORD",
-                            "secret_hash":  "${DEMO_PASSWORD_HASH}",
-                            "external_subject":  null,
-                            "last_used_at":  null,
-                            "status":  "ACTIVE"
-                        },
-                        {
-                            "credential_id":  "00000000-0000-4000-8000-000000000102",
-                            "account_id":  "00000000-0000-4000-8000-000000000002",
-                            "authentication_method":  "PASSWORD",
-                            "secret_hash":  "${DEMO_PASSWORD_HASH}",
-                            "external_subject":  null,
-                            "last_used_at":  null,
-                            "status":  "ACTIVE"
-                        },
-                        {
-                            "credential_id":  "00000000-0000-4000-8000-000000000103",
-                            "account_id":  "00000000-0000-4000-8000-000000000003",
-                            "authentication_method":  "PASSWORD",
-                            "secret_hash":  "${DEMO_PASSWORD_HASH}",
-                            "external_subject":  null,
-                            "last_used_at":  null,
-                            "status":  "ACTIVE"
-                        }
-                    ],
-    "tenants":  [
-                    {
-                        "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                        "name":  "Parking Sol",
-                        "ruc":  "20000000001",
-                        "status":  "ACTIVE",
-                        "contact_data":  {
-                                             "email":  "contacto.parking-sol@example.test",
-                                             "phone":  "900000001",
-                                             "website":  "parking-sol.example.test"
-                                         },
-                        "coordinates":  {
-                                            "latitude":  -12.0464,
-                                            "longitude":  -77.0428
-                                        },
-                        "address":  "Av. Garcilaso de la Vega 123, Lima",
-                        "token_id":  "00000000-0000-4000-8000-000000000072",
-                        "rules":  {
-                                      "tariff_rules":  {
-                                                           "period_minutes":  60,
-                                                           "price_per_period":  5,
-                                                           "rounding":  "PRORATED"
-                                                       },
-                                      "overstay_tolerance_minutes":  5,
-                                      "lock_duration_minutes":  10,
-                                      "allocation_rules": {},
-                                      "coexistence_rules":  [
-                                                                "Maximum speed: 10 km/h",
-                                                                "Keep traffic lanes clear"
-                                                            ]
-                                  },
-                        "created_at":  "2026-11-09T07:00:00Z",
-                        "updated_at":  "2026-11-09T07:00:00Z"
-                    },
-                    {
-                        "tenant_id": "00000000-0000-4000-8000-000000000022",
-                        "name": "Miraflores Parking",
-                        "ruc": "20000000019",
-                        "status": "ACTIVE",
-                        "contact_data": {
-                            "email": "demo.miraflores@example.test",
-                            "phone": "900000022",
-                            "website": "miraflores-parking.example.test"
-                        },
-                        "coordinates": {
-                            "latitude": -12.1211,
-                            "longitude": -77.0297
-                        },
-                        "address": "Av. Larco 123, Miraflores, Lima",
-                        "token_id": null,
-                        "rules": {
-                            "tariff_rules": {
-                                "period_minutes": 60,
-                                "price_per_period": 7,
-                                "rounding": "PRORATED"
-                            },
-                            "overstay_tolerance_minutes": 5,
-                            "lock_duration_minutes": 10,
-                            "allocation_rules": {},
-                            "coexistence_rules": ["Demo location and operation; this is not a real parking facility"]
-                        },
-                        "created_at": "2026-11-09T07:00:00Z",
-                        "updated_at": "2026-11-09T07:00:00Z"
-                    }
-                ],
-    "role_assignments":  [
-                             {
-                                 "assignment_id":  "00000000-0000-4000-8000-000000000111",
-                                 "account_id":  "00000000-0000-4000-8000-000000000001",
-                                 "role_type":  "PARKING_ADMIN",
-                                 "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                 "valid_from":  "2026-11-09T07:00:00Z",
-                                 "valid_to":  null,
-                                 "status":  "ACTIVE"
-                             },
-                             {
-                                 "assignment_id":  "00000000-0000-4000-8000-000000000112",
-                                 "account_id":  "00000000-0000-4000-8000-000000000002",
-                                 "role_type":  "DRIVER",
-                                 "tenant_id":  null,
-                                 "valid_from":  "2026-11-09T07:00:00Z",
-                                 "valid_to":  null,
-                                 "status":  "ACTIVE"
-                             },
-                             {
-                                 "assignment_id":  "00000000-0000-4000-8000-000000000113",
-                                 "account_id":  "00000000-0000-4000-8000-000000000003",
-                                 "role_type":  "DRIVER",
-                                 "tenant_id":  null,
-                                 "valid_from":  "2026-11-09T07:00:00Z",
-                                 "valid_to":  null,
-                                 "status":  "ACTIVE"
-                             }
-                         ],
-    "profiles":  [
-                     {
-                         "profile_id":  "00000000-0000-4000-8000-000000000011",
-                         "account_id":  "00000000-0000-4000-8000-000000000001",
-                         "first_name":  "Ana",
-                         "last_name":  "Torres",
-                         "phone":  "900000001",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     },
-                     {
-                         "profile_id":  "00000000-0000-4000-8000-000000000012",
-                         "account_id":  "00000000-0000-4000-8000-000000000002",
-                         "first_name":  "Juan",
-                         "last_name":  "Paredes",
-                         "phone":  "900000002",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     },
-                     {
-                         "profile_id":  "00000000-0000-4000-8000-000000000013",
-                         "account_id":  "00000000-0000-4000-8000-000000000003",
-                         "first_name":  "Sofia",
-                         "last_name":  "Ramos",
-                         "phone":  "900000003",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     }
-                 ],
-    "vehicles":  [
-                     {
-                         "vehicle_id":  "00000000-0000-4000-8000-000000000051",
-                         "profile_id":  "00000000-0000-4000-8000-000000000012",
-                         "plate":  "DEM-101",
-                         "make":  "Toyota",
-                         "model":  "Yaris",
-                         "color":  "Blue",
-                         "status":  "ACTIVE",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     },
-                     {
-                         "vehicle_id":  "00000000-0000-4000-8000-000000000052",
-                         "profile_id":  "00000000-0000-4000-8000-000000000012",
-                         "plate":  "DEM-102",
-                         "make":  "Kia",
-                         "model":  "Rio",
-                         "color":  "Red",
-                         "status":  "ACTIVE",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     },
-                     {
-                         "vehicle_id":  "00000000-0000-4000-8000-000000000053",
-                         "profile_id":  "00000000-0000-4000-8000-000000000013",
-                         "plate":  "DEM-103",
-                         "make":  "Hyundai",
-                         "model":  "Accent",
-                         "color":  "Gris",
-                         "status":  "ACTIVE",
-                         "created_at":  "2026-11-09T07:00:00Z",
-                         "updated_at":  "2026-11-09T07:00:00Z"
-                     }
-                 ],
-    "driver_classifications":  [
-                                   {
-                                       "classification_id":  "00000000-0000-4000-8000-000000000061",
-                                       "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                       "profile_id":  "00000000-0000-4000-8000-000000000012",
-                                       "profile_type":  "EMPLOYEE",
-                                       "assigned_by":  "00000000-0000-4000-8000-000000000011",
-                                       "created_at":  "2026-11-09T07:00:00Z",
-                                       "updated_at":  "2026-11-09T07:00:00Z"
-                                   },
-                                   {
-                                       "classification_id":  "00000000-0000-4000-8000-000000000062",
-                                       "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                       "profile_id":  "00000000-0000-4000-8000-000000000013",
-                                       "profile_type":  "PRIVATE",
-                                       "assigned_by":  "00000000-0000-4000-8000-000000000011",
-                                       "created_at":  "2026-11-09T07:00:00Z",
-                                       "updated_at":  "2026-11-09T07:00:00Z"
-                                   }
-                               ],
-    "sessions":  [
-                     {
-                         "session_id":  "00000000-0000-4000-8000-000000000121",
-                         "account_id":  "00000000-0000-4000-8000-000000000002",
-                         "refresh_token_hash":  "0000000000000000000000000000000000000000000000000000000000000000",
-                         "created_at":  "2026-11-08T07:00:00Z",
-                         "expires_at":  "2026-11-09T07:00:00Z",
-                         "last_activity_at":  "2026-11-08T08:00:00Z",
-                         "status":  "REVOKED",
-                         "revoked_at":  "2026-11-08T08:00:00Z"
-                     }
-                 ],
-    "audit_entries":  [
-                          {
-                              "audit_id":  "00000000-0000-4000-8000-000000000131",
-                              "account_id":  "00000000-0000-4000-8000-000000000002",
-                              "action":  "SIGN_UP",
-                              "result":  "SUCCESS",
-                              "source":  "DEMO_SEED",
-                              "occurred_at":  "2026-11-09T07:00:00Z",
-                              "correlation_id":  "demo-sign-up-001",
-                              "tenant_id":  null,
-                              "details":  {}
-                          },
-                          {
-                              "audit_id":  "00000000-0000-4000-8000-000000000132",
-                              "account_id":  null,
-                              "action":  "PASSWORD_RESET",
-                              "result":  "FAILURE",
-                              "source":  "DEMO_SEED",
-                              "occurred_at":  "2026-11-09T07:00:00Z",
-                              "correlation_id":  "demo-password-reset-002",
-                              "tenant_id":  null,
-                              "details":  {}
-                          }
-                      ],
-    "parking_zones":  [
+    "accounts": [
         {
-            "zone_id":  "00000000-0000-4000-8000-000000000031",
-            "tenant_id":  "00000000-0000-4000-8000-000000000021",
-            "name":  "Floor1-A",
-            "location":  {
-                             "reference":  "First floor, main entrance"
-                         },
-            "color_code":  "#1976D2",
-            "allowed_profile_types":  [
-                                          "TAXI",
-                                          "EMPLOYEE",
-                                          "PRIVATE"
-                                      ],
-            "status":  "ACTIVE",
-            "created_at":  "2026-11-09T07:00:00Z",
+            "account_id": "00000000-0000-4000-8000-000000000001",
+            "email": "ana.admin@example.com",
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "account_id": "00000000-0000-4000-8000-000000000002",
+            "email": "juan.driver@example.com",
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "account_id": "00000000-0000-4000-8000-000000000003",
+            "email": "sofia.driver@example.com",
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "account_id": "00000000-0000-4000-8000-000000000901",
+            "email": "miraflores.admin@example.com",
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        }
+    ],
+    "credentials": [
+        {
+            "credential_id": "00000000-0000-4000-8000-000000000101",
+            "account_id": "00000000-0000-4000-8000-000000000001",
+            "authentication_method": "PASSWORD",
+            "secret_hash": "${DEMO_PASSWORD_HASH}",
+            "external_subject": null,
+            "last_used_at": null,
+            "status": "ACTIVE"
+        },
+        {
+            "credential_id": "00000000-0000-4000-8000-000000000102",
+            "account_id": "00000000-0000-4000-8000-000000000002",
+            "authentication_method": "PASSWORD",
+            "secret_hash": "${DEMO_PASSWORD_HASH}",
+            "external_subject": null,
+            "last_used_at": null,
+            "status": "ACTIVE"
+        },
+        {
+            "credential_id": "00000000-0000-4000-8000-000000000103",
+            "account_id": "00000000-0000-4000-8000-000000000003",
+            "authentication_method": "PASSWORD",
+            "secret_hash": "${DEMO_PASSWORD_HASH}",
+            "external_subject": null,
+            "last_used_at": null,
+            "status": "ACTIVE"
+        },
+        {
+            "credential_id": "00000000-0000-4000-8000-000000000902",
+            "account_id": "00000000-0000-4000-8000-000000000901",
+            "authentication_method": "PASSWORD",
+            "secret_hash": "${DEMO_PASSWORD_HASH}",
+            "external_subject": null,
+            "last_used_at": null,
+            "status": "ACTIVE"
+        }
+    ],
+    "tenants": [
+        {
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "name": "Parking Sol",
+            "ruc": "20000000001",
+            "status": "ACTIVE",
+            "contact_data": {
+                "email": "contacto.parking-sol@example.test",
+                "phone": "900000001",
+                "website": "parking-sol.example.test"
+            },
+            "coordinates": {
+                "latitude": -12.0464,
+                "longitude": -77.0428
+            },
+            "address": "Av. Garcilaso de la Vega 123, Lima",
+            "token_id": "00000000-0000-4000-8000-000000000072",
+            "rules": {
+                "tariff_rules": {
+                    "period_minutes": 60,
+                    "price_per_period": 5,
+                    "rounding": "PRORATED"
+                },
+                "overstay_tolerance_minutes": 5,
+                "lock_duration_minutes": 10,
+                "allocation_rules": {},
+                "coexistence_rules": [
+                    "Maximum speed: 10 km/h",
+                    "Keep traffic lanes clear"
+                ]
+            },
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "tenant_id": "00000000-0000-4000-8000-000000000022",
+            "name": "Miraflores Parking",
+            "ruc": "20000000019",
+            "status": "ACTIVE",
+            "contact_data": {
+                "email": "demo.miraflores@example.test",
+                "phone": "900000022",
+                "website": "miraflores-parking.example.test"
+            },
+            "coordinates": {
+                "latitude": -12.1211,
+                "longitude": -77.0297
+            },
+            "address": "Av. Larco 123, Miraflores, Lima",
+            "token_id": "00000000-0000-4000-8000-000000000905",
+            "rules": {
+                "tariff_rules": {
+                    "period_minutes": 60,
+                    "price_per_period": 7,
+                    "rounding": "PRORATED"
+                },
+                "overstay_tolerance_minutes": 5,
+                "lock_duration_minutes": 10,
+                "allocation_rules": {},
+                "coexistence_rules": [
+                    "Demo location and operation; this is not a real parking facility"
+                ]
+            },
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        }
+    ],
+    "role_assignments": [
+        {
+            "assignment_id": "00000000-0000-4000-8000-000000000111",
+            "account_id": "00000000-0000-4000-8000-000000000001",
+            "role_type": "PARKING_ADMIN",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "valid_from": "2026-11-09T07:00:00Z",
+            "valid_to": null,
+            "status": "ACTIVE"
+        },
+        {
+            "assignment_id": "00000000-0000-4000-8000-000000000112",
+            "account_id": "00000000-0000-4000-8000-000000000002",
+            "role_type": "DRIVER",
+            "tenant_id": null,
+            "valid_from": "2026-11-09T07:00:00Z",
+            "valid_to": null,
+            "status": "ACTIVE"
+        },
+        {
+            "assignment_id": "00000000-0000-4000-8000-000000000113",
+            "account_id": "00000000-0000-4000-8000-000000000003",
+            "role_type": "DRIVER",
+            "tenant_id": null,
+            "valid_from": "2026-11-09T07:00:00Z",
+            "valid_to": null,
+            "status": "ACTIVE"
+        },
+        {
+            "assignment_id": "00000000-0000-4000-8000-000000000904",
+            "account_id": "00000000-0000-4000-8000-000000000901",
+            "role_type": "PARKING_ADMIN",
+            "tenant_id": "00000000-0000-4000-8000-000000000022",
+            "valid_from": "2026-11-09T07:00:00Z",
+            "valid_to": null,
+            "status": "ACTIVE"
+        }
+    ],
+    "profiles": [
+        {
+            "profile_id": "00000000-0000-4000-8000-000000000011",
+            "account_id": "00000000-0000-4000-8000-000000000001",
+            "first_name": "Ana",
+            "last_name": "Torres",
+            "phone": "900000001",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "account_id": "00000000-0000-4000-8000-000000000002",
+            "first_name": "Juan",
+            "last_name": "Paredes",
+            "phone": "900000002",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "profile_id": "00000000-0000-4000-8000-000000000013",
+            "account_id": "00000000-0000-4000-8000-000000000003",
+            "first_name": "Sofia",
+            "last_name": "Ramos",
+            "phone": "900000003",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "profile_id": "00000000-0000-4000-8000-000000000903",
+            "account_id": "00000000-0000-4000-8000-000000000901",
+            "first_name": "Lucía",
+            "last_name": "Demo",
+            "phone": "900000004",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        }
+    ],
+    "vehicles": [
+        {
+            "vehicle_id": "00000000-0000-4000-8000-000000000051",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "plate": "DEM-101",
+            "make": "Toyota",
+            "model": "Yaris",
+            "color": "Blue",
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "vehicle_id": "00000000-0000-4000-8000-000000000052",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "plate": "DEM-102",
+            "make": "Kia",
+            "model": "Rio",
+            "color": "Red",
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "vehicle_id": "00000000-0000-4000-8000-000000000053",
+            "profile_id": "00000000-0000-4000-8000-000000000013",
+            "plate": "DEM-103",
+            "make": "Hyundai",
+            "model": "Accent",
+            "color": "Gris",
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        }
+    ],
+    "driver_classifications": [
+        {
+            "classification_id": "00000000-0000-4000-8000-000000000061",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "profile_type": "EMPLOYEE",
+            "assigned_by": "00000000-0000-4000-8000-000000000011",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        },
+        {
+            "classification_id": "00000000-0000-4000-8000-000000000062",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "profile_id": "00000000-0000-4000-8000-000000000013",
+            "profile_type": "PRIVATE",
+            "assigned_by": "00000000-0000-4000-8000-000000000011",
+            "created_at": "2026-11-09T07:00:00Z",
+            "updated_at": "2026-11-09T07:00:00Z"
+        }
+    ],
+    "sessions": [
+        {
+            "session_id": "00000000-0000-4000-8000-000000000121",
+            "account_id": "00000000-0000-4000-8000-000000000002",
+            "refresh_token_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "created_at": "2026-11-08T07:00:00Z",
+            "expires_at": "2026-11-09T07:00:00Z",
+            "last_activity_at": "2026-11-08T08:00:00Z",
+            "status": "REVOKED",
+            "revoked_at": "2026-11-08T08:00:00Z"
+        }
+    ],
+    "audit_entries": [
+        {
+            "audit_id": "00000000-0000-4000-8000-000000000131",
+            "account_id": "00000000-0000-4000-8000-000000000002",
+            "action": "SIGN_UP",
+            "result": "SUCCESS",
+            "source": "DEMO_SEED",
+            "occurred_at": "2026-11-09T07:00:00Z",
+            "correlation_id": "demo-sign-up-001",
+            "tenant_id": null,
+            "details": {}
+        },
+        {
+            "audit_id": "00000000-0000-4000-8000-000000000132",
+            "account_id": null,
+            "action": "PASSWORD_RESET",
+            "result": "FAILURE",
+            "source": "DEMO_SEED",
+            "occurred_at": "2026-11-09T07:00:00Z",
+            "correlation_id": "demo-password-reset-002",
+            "tenant_id": null,
+            "details": {}
+        }
+    ],
+    "parking_zones": [
+        {
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "name": "Floor1-A",
+            "location": {
+                "reference": "First floor, main entrance"
+            },
+            "color_code": "#1976D2",
+            "allowed_profile_types": [
+                "TAXI",
+                "EMPLOYEE",
+                "PRIVATE"
+            ],
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
             "archived_at": null,
-            "updated_at":  "2026-11-09T07:00:00Z"
+            "updated_at": "2026-11-09T07:00:00Z"
         },
         {
-            "zone_id":  "00000000-0000-4000-8000-000000000032",
-            "tenant_id":  "00000000-0000-4000-8000-000000000021",
-            "name":  "Floor1-B",
-            "location":  {
-                             "reference":  "First floor, right ramp"
-                         },
-            "color_code":  "#43A047",
-            "allowed_profile_types":  [
-                                          "TAXI",
-                                          "EMPLOYEE",
-                                          "PRIVATE"
-                                      ],
-            "status":  "ACTIVE",
-            "created_at":  "2026-11-09T07:00:00Z",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "name": "Floor1-B",
+            "location": {
+                "reference": "First floor, right ramp"
+            },
+            "color_code": "#43A047",
+            "allowed_profile_types": [
+                "TAXI",
+                "EMPLOYEE",
+                "PRIVATE"
+            ],
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
             "archived_at": null,
-            "updated_at":  "2026-11-09T07:00:00Z"
+            "updated_at": "2026-11-09T07:00:00Z"
         },
         {
-            "zone_id":  "00000000-0000-4000-8000-000000000033",
-            "tenant_id":  "00000000-0000-4000-8000-000000000022",
-            "name":  "Miraflores Zone",
-            "location":  {
-                             "reference":  "Level 1"
-                         },
-            "color_code":  "#7B1FA2",
-            "allowed_profile_types":  [
-                                          "TAXI",
-                                          "EMPLOYEE",
-                                          "PRIVATE"
-                                      ],
-            "status":  "ACTIVE",
-            "created_at":  "2026-11-09T07:00:00Z",
+            "zone_id": "00000000-0000-4000-8000-000000000033",
+            "tenant_id": "00000000-0000-4000-8000-000000000022",
+            "name": "Miraflores Zone",
+            "location": {
+                "reference": "Level 1"
+            },
+            "color_code": "#7B1FA2",
+            "allowed_profile_types": [
+                "TAXI",
+                "EMPLOYEE",
+                "PRIVATE"
+            ],
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
             "archived_at": null,
-            "updated_at":  "2026-11-09T07:00:00Z"
+            "updated_at": "2026-11-09T07:00:00Z"
         }
     ],
-    "parking_spots":  [
-        {"spot_id":"00000000-0000-4000-8000-000000000041","zone_id":"00000000-0000-4000-8000-000000000031","code":"A-01","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000042","zone_id":"00000000-0000-4000-8000-000000000031","code":"A-02","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000047","zone_id":"00000000-0000-4000-8000-000000000031","code":"A-03","spot_type":"STANDARD","features":{"covered":false,"ev_charger":false,"accessible":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000050","zone_id":"00000000-0000-4000-8000-000000000031","code":"A-06","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false,"accessible":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000048","zone_id":"00000000-0000-4000-8000-000000000031","code":"A-07","spot_type":"STANDARD","features":{"covered":false,"ev_charger":true,"accessible":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000049","zone_id":"00000000-0000-4000-8000-000000000031","code":"A-08","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false,"accessible":true},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000500","zone_id":"00000000-0000-4000-8000-000000000031","code":"B-01","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000501","zone_id":"00000000-0000-4000-8000-000000000031","code":"B-02","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000502","zone_id":"00000000-0000-4000-8000-000000000031","code":"B-03","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000503","zone_id":"00000000-0000-4000-8000-000000000031","code":"B-06","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000504","zone_id":"00000000-0000-4000-8000-000000000031","code":"B-07","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000505","zone_id":"00000000-0000-4000-8000-000000000031","code":"B-08","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000506","zone_id":"00000000-0000-4000-8000-000000000031","code":"C-01","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000507","zone_id":"00000000-0000-4000-8000-000000000031","code":"C-02","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000508","zone_id":"00000000-0000-4000-8000-000000000031","code":"C-03","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000509","zone_id":"00000000-0000-4000-8000-000000000031","code":"C-06","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000510","zone_id":"00000000-0000-4000-8000-000000000031","code":"C-07","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000511","zone_id":"00000000-0000-4000-8000-000000000031","code":"C-08","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000512","zone_id":"00000000-0000-4000-8000-000000000031","code":"D-01","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000513","zone_id":"00000000-0000-4000-8000-000000000031","code":"D-02","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000514","zone_id":"00000000-0000-4000-8000-000000000031","code":"D-03","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000515","zone_id":"00000000-0000-4000-8000-000000000031","code":"D-06","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000516","zone_id":"00000000-0000-4000-8000-000000000031","code":"D-07","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000517","zone_id":"00000000-0000-4000-8000-000000000031","code":"D-08","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000043","zone_id":"00000000-0000-4000-8000-000000000032","code":"A-01","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000044","zone_id":"00000000-0000-4000-8000-000000000032","code":"A-02","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000051","zone_id":"00000000-0000-4000-8000-000000000032","code":"A-03","spot_type":"STANDARD","features":{"covered":true,"ev_charger":true,"accessible":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000054","zone_id":"00000000-0000-4000-8000-000000000032","code":"A-06","spot_type":"STANDARD","features":{"covered":false,"ev_charger":true,"accessible":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000052","zone_id":"00000000-0000-4000-8000-000000000032","code":"A-07","spot_type":"STANDARD","features":{"covered":false,"ev_charger":false,"accessible":true},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000053","zone_id":"00000000-0000-4000-8000-000000000032","code":"A-08","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false,"accessible":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000524","zone_id":"00000000-0000-4000-8000-000000000032","code":"B-01","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000525","zone_id":"00000000-0000-4000-8000-000000000032","code":"B-02","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000526","zone_id":"00000000-0000-4000-8000-000000000032","code":"B-03","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000527","zone_id":"00000000-0000-4000-8000-000000000032","code":"B-06","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000528","zone_id":"00000000-0000-4000-8000-000000000032","code":"B-07","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000529","zone_id":"00000000-0000-4000-8000-000000000032","code":"B-08","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000530","zone_id":"00000000-0000-4000-8000-000000000032","code":"C-01","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000531","zone_id":"00000000-0000-4000-8000-000000000032","code":"C-02","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000532","zone_id":"00000000-0000-4000-8000-000000000032","code":"C-03","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000533","zone_id":"00000000-0000-4000-8000-000000000032","code":"C-06","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000534","zone_id":"00000000-0000-4000-8000-000000000032","code":"C-07","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000535","zone_id":"00000000-0000-4000-8000-000000000032","code":"C-08","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000536","zone_id":"00000000-0000-4000-8000-000000000032","code":"D-01","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000537","zone_id":"00000000-0000-4000-8000-000000000032","code":"D-02","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000538","zone_id":"00000000-0000-4000-8000-000000000032","code":"D-03","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000539","zone_id":"00000000-0000-4000-8000-000000000032","code":"D-06","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000540","zone_id":"00000000-0000-4000-8000-000000000032","code":"D-07","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000541","zone_id":"00000000-0000-4000-8000-000000000032","code":"D-08","spot_type":"STANDARD","features":{},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000045","zone_id":"00000000-0000-4000-8000-000000000033","code":"D-01","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000046","zone_id":"00000000-0000-4000-8000-000000000033","code":"D-02","spot_type":"STANDARD","features":{"covered":false,"ev_charger":true},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000055","zone_id":"00000000-0000-4000-8000-000000000033","code":"D-03","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false,"accessible":true},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000056","zone_id":"00000000-0000-4000-8000-000000000033","code":"D-04","spot_type":"STANDARD","features":{"covered":false,"ev_charger":true,"accessible":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000057","zone_id":"00000000-0000-4000-8000-000000000033","code":"D-05","spot_type":"STANDARD","features":{"covered":true,"ev_charger":false,"accessible":false},"operational_status":"ACTIVE"},
-        {"spot_id":"00000000-0000-4000-8000-000000000058","zone_id":"00000000-0000-4000-8000-000000000033","code":"D-06","spot_type":"STANDARD","features":{"covered":false,"ev_charger":false,"accessible":true},"operational_status":"ACTIVE"}
-    ],
-    "floor_plans":  [
+    "parking_spots": [
         {
-            "floor_plan_id":  "00000000-0000-4000-8000-000000000141",
-            "zone_id":  "00000000-0000-4000-8000-000000000031",
-            "version":  1,
-            "file_reference":  "demo://floor-plan/floor1-a",
-            "image_content":  "fixtures/floor-plans/croquis4.png",
-            "image_content_type":  "image/png",
-            "status":  "PUBLISHED",
-            "published_at":  "2026-11-09T07:00:00Z"
+            "spot_id": "00000000-0000-4000-8000-000000000041",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "A-01",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false
+            },
+            "operational_status": "ACTIVE"
         },
         {
-            "floor_plan_id":  "00000000-0000-4000-8000-000000000142",
-            "zone_id":  "00000000-0000-4000-8000-000000000032",
-            "version":  1,
-            "file_reference":  "demo://floor-plan/floor1-b",
-            "image_content":  "fixtures/floor-plans/croquis4.png",
-            "image_content_type":  "image/png",
-            "status":  "PUBLISHED",
-            "published_at":  "2026-11-09T07:00:00Z"
+            "spot_id": "00000000-0000-4000-8000-000000000042",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "A-02",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000047",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "A-03",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": false,
+                "ev_charger": false,
+                "accessible": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000050",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "A-06",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false,
+                "accessible": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000048",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "A-07",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": false,
+                "ev_charger": true,
+                "accessible": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000049",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "A-08",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false,
+                "accessible": true
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000500",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "B-01",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000501",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "B-02",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000502",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "B-03",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000503",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "B-06",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000504",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "B-07",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000505",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "B-08",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000506",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "C-01",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000507",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "C-02",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000508",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "C-03",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000509",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "C-06",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000510",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "C-07",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000511",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "C-08",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000512",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "D-01",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000513",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "D-02",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000514",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "D-03",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000515",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "D-06",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000516",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "D-07",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000517",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "code": "D-08",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000043",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "A-01",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000044",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "A-02",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000051",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "A-03",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": true,
+                "accessible": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000054",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "A-06",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": false,
+                "ev_charger": true,
+                "accessible": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000052",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "A-07",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": false,
+                "ev_charger": false,
+                "accessible": true
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000053",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "A-08",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false,
+                "accessible": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000524",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "B-01",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000525",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "B-02",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000526",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "B-03",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000527",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "B-06",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000528",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "B-07",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000529",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "B-08",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000530",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "C-01",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000531",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "C-02",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000532",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "C-03",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000533",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "C-06",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000534",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "C-07",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000535",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "C-08",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000536",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "D-01",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000537",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "D-02",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000538",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "D-03",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000539",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "D-06",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000540",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "D-07",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000541",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "code": "D-08",
+            "spot_type": "STANDARD",
+            "features": {},
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000045",
+            "zone_id": "00000000-0000-4000-8000-000000000033",
+            "code": "D-01",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000046",
+            "zone_id": "00000000-0000-4000-8000-000000000033",
+            "code": "D-02",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": false,
+                "ev_charger": true
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000055",
+            "zone_id": "00000000-0000-4000-8000-000000000033",
+            "code": "D-03",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false,
+                "accessible": true
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000056",
+            "zone_id": "00000000-0000-4000-8000-000000000033",
+            "code": "D-04",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": false,
+                "ev_charger": true,
+                "accessible": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000057",
+            "zone_id": "00000000-0000-4000-8000-000000000033",
+            "code": "D-05",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": true,
+                "ev_charger": false,
+                "accessible": false
+            },
+            "operational_status": "ACTIVE"
+        },
+        {
+            "spot_id": "00000000-0000-4000-8000-000000000058",
+            "zone_id": "00000000-0000-4000-8000-000000000033",
+            "code": "D-06",
+            "spot_type": "STANDARD",
+            "features": {
+                "covered": false,
+                "ev_charger": false,
+                "accessible": true
+            },
+            "operational_status": "ACTIVE"
         }
     ],
-    "digital_parking_maps":  [
+    "floor_plans": [
         {
-            "map_id":  "00000000-0000-4000-8000-000000000151",
-            "floor_plan_id":  "00000000-0000-4000-8000-000000000141",
-            "version":  1,
-            "elements":  [
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000041",
-                                 "code":  "A-01",
-                                 "x":  0.05873015873015873,
-                                 "y":  0.075,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000042",
-                                 "code":  "A-02",
-                                 "x":  0.16984126984126985,
-                                 "y":  0.078409090909090914,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000047",
-                                 "code":  "A-03",
-                                 "x":  0.28253968253968254,
-                                 "y":  0.080681818181818188,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000050",
-                                 "code":  "A-06",
-                                 "x":  0.62222222222222223,
-                                 "y":  0.082954545454545461,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000048",
-                                 "code":  "A-07",
-                                 "x":  0.73333333333333328,
-                                 "y":  0.079545454545454544,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000049",
-                                 "code":  "A-08",
-                                 "x":  0.84365079365079365,
-                                 "y":  0.078409090909090914,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000500",
-                                 "code":  "B-01",
-                                 "x":  0.057936507936507939,
-                                 "y":  0.31590909090909092,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000501",
-                                 "code":  "B-02",
-                                 "x":  0.16746031746031745,
-                                 "y":  0.31477272727272726,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000502",
-                                 "code":  "B-03",
-                                 "x":  0.28015873015873016,
-                                 "y":  0.32386363636363635,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000503",
-                                 "code":  "B-06",
-                                 "x":  0.62142857142857144,
-                                 "y":  0.32045454545454544,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000504",
-                                 "code":  "B-07",
-                                 "x":  0.73412698412698407,
-                                 "y":  0.32386363636363635,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000505",
-                                 "code":  "B-08",
-                                 "x":  0.84365079365079365,
-                                 "y":  0.325,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000506",
-                                 "code":  "C-01",
-                                 "x":  0.060317460317460318,
-                                 "y":  0.54318181818181821,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000507",
-                                 "code":  "C-02",
-                                 "x":  0.16666666666666666,
-                                 "y":  0.53977272727272729,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000508",
-                                 "code":  "C-03",
-                                 "x":  0.28174603174603174,
-                                 "y":  0.54772727272727273,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000509",
-                                 "code":  "C-06",
-                                 "x":  0.62380952380952381,
-                                 "y":  0.54772727272727273,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000510",
-                                 "code":  "C-07",
-                                 "x":  0.73095238095238091,
-                                 "y":  0.54772727272727273,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000511",
-                                 "code":  "C-08",
-                                 "x":  0.84285714285714286,
-                                 "y":  0.54659090909090913,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000512",
-                                 "code":  "D-01",
-                                 "x":  0.061904761904761907,
-                                 "y":  0.74659090909090908,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000513",
-                                 "code":  "D-02",
-                                 "x":  0.173015873015873,
-                                 "y":  0.75340909090909092,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000514",
-                                 "code":  "D-03",
-                                 "x":  0.28174603174603174,
-                                 "y":  0.75,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000515",
-                                 "code":  "D-06",
-                                 "x":  0.62619047619047619,
-                                 "y":  0.759090909090909,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000516",
-                                 "code":  "D-07",
-                                 "x":  0.734920634920635,
-                                 "y":  0.759090909090909,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000517",
-                                 "code":  "D-08",
-                                 "x":  0.834920634920635,
-                                 "y":  0.75227272727272732,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             }
-                         ],
-            "status":  "PUBLISHED",
-            "generated_at":  "2026-11-09T07:00:00Z"
+            "floor_plan_id": "00000000-0000-4000-8000-000000000141",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "version": 1,
+            "file_reference": "demo://floor-plan/floor1-a",
+            "image_content": "fixtures/floor-plans/croquis4.png",
+            "image_content_type": "image/png",
+            "status": "PUBLISHED",
+            "published_at": "2026-11-09T07:00:00Z"
         },
         {
-            "map_id":  "00000000-0000-4000-8000-000000000152",
-            "floor_plan_id":  "00000000-0000-4000-8000-000000000142",
-            "version":  1,
-            "elements":  [
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000043",
-                                 "code":  "A-01",
-                                 "x":  0.05873015873015873,
-                                 "y":  0.075,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000044",
-                                 "code":  "A-02",
-                                 "x":  0.16984126984126985,
-                                 "y":  0.078409090909090914,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000051",
-                                 "code":  "A-03",
-                                 "x":  0.28253968253968254,
-                                 "y":  0.080681818181818188,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000054",
-                                 "code":  "A-06",
-                                 "x":  0.62222222222222223,
-                                 "y":  0.082954545454545461,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000052",
-                                 "code":  "A-07",
-                                 "x":  0.73333333333333328,
-                                 "y":  0.079545454545454544,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000053",
-                                 "code":  "A-08",
-                                 "x":  0.84365079365079365,
-                                 "y":  0.078409090909090914,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000524",
-                                 "code":  "B-01",
-                                 "x":  0.057936507936507939,
-                                 "y":  0.31590909090909092,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000525",
-                                 "code":  "B-02",
-                                 "x":  0.16746031746031745,
-                                 "y":  0.31477272727272726,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000526",
-                                 "code":  "B-03",
-                                 "x":  0.28015873015873016,
-                                 "y":  0.32386363636363635,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000527",
-                                 "code":  "B-06",
-                                 "x":  0.62142857142857144,
-                                 "y":  0.32045454545454544,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000528",
-                                 "code":  "B-07",
-                                 "x":  0.73412698412698407,
-                                 "y":  0.32386363636363635,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000529",
-                                 "code":  "B-08",
-                                 "x":  0.84365079365079365,
-                                 "y":  0.325,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000530",
-                                 "code":  "C-01",
-                                 "x":  0.060317460317460318,
-                                 "y":  0.54318181818181821,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000531",
-                                 "code":  "C-02",
-                                 "x":  0.16666666666666666,
-                                 "y":  0.53977272727272729,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000532",
-                                 "code":  "C-03",
-                                 "x":  0.28174603174603174,
-                                 "y":  0.54772727272727273,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000533",
-                                 "code":  "C-06",
-                                 "x":  0.62380952380952381,
-                                 "y":  0.54772727272727273,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000534",
-                                 "code":  "C-07",
-                                 "x":  0.73095238095238091,
-                                 "y":  0.54772727272727273,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000535",
-                                 "code":  "C-08",
-                                 "x":  0.84285714285714286,
-                                 "y":  0.54659090909090913,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000536",
-                                 "code":  "D-01",
-                                 "x":  0.061904761904761907,
-                                 "y":  0.74659090909090908,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000537",
-                                 "code":  "D-02",
-                                 "x":  0.173015873015873,
-                                 "y":  0.75340909090909092,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000538",
-                                 "code":  "D-03",
-                                 "x":  0.28174603174603174,
-                                 "y":  0.75,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000539",
-                                 "code":  "D-06",
-                                 "x":  0.62619047619047619,
-                                 "y":  0.759090909090909,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000540",
-                                 "code":  "D-07",
-                                 "x":  0.734920634920635,
-                                 "y":  0.759090909090909,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             },
-                             {
-                                 "type":  "SPOT",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000541",
-                                 "code":  "D-08",
-                                 "x":  0.834920634920635,
-                                 "y":  0.75227272727272732,
-                                 "width":  0.077777777777777779,
-                                 "height":  0.16590909090909092
-                             }
-                         ],
-            "status":  "PUBLISHED",
-            "generated_at":  "2026-11-09T07:00:00Z"
+            "floor_plan_id": "00000000-0000-4000-8000-000000000142",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "version": 1,
+            "file_reference": "demo://floor-plan/floor1-b",
+            "image_content": "fixtures/floor-plans/croquis4.png",
+            "image_content_type": "image/png",
+            "status": "PUBLISHED",
+            "published_at": "2026-11-09T07:00:00Z"
         }
     ],
-    "payment_tokens":  [
-                           {
-                               "token_id":  "00000000-0000-4000-8000-000000000071",
-                               "profile_id":  "00000000-0000-4000-8000-000000000012",
-                               "provider_token_ref":  "simulated:visa:4242:00000000-0000-4000-8000-000000000071",
-                               "brand":  "VISA",
-                               "last_four":  "4242",
-                               "expiration_month":  12,
-                               "expiration_year":  2030,
-                               "is_default":  false,
-                               "status":  "ACTIVE",
-                               "created_at":  "2026-11-09T07:00:00Z",
-                               "revoked_at":  null
-                           },
-                           {
-                               "token_id":  "00000000-0000-4000-8000-000000000072",
-                               "profile_id":  "00000000-0000-4000-8000-000000000011",
-                               "provider_token_ref":  "simulated:visa:4242:00000000-0000-4000-8000-000000000072",
-                               "brand":  "VISA",
-                               "last_four":  "4242",
-                               "expiration_month":  12,
-                               "expiration_year":  2030,
-                               "is_default":  false,
-                               "status":  "ACTIVE",
-                               "created_at":  "2026-11-09T07:00:00Z",
-                                "revoked_at":  null
-                            }
-                        ],
-    "digital_payments":  [
+    "digital_parking_maps": [
         {
-            "payment_id":  "00000000-0000-4000-8000-000000000081",
-            "token_id":  "00000000-0000-4000-8000-000000000071",
-            "operation_type":  "RESERVATION",
-            "profile_id":  "00000000-0000-4000-8000-000000000012",
-            "amount":  10,
-            "currency":  "PEN",
-            "status":  "APPROVED",
-            "provider_operation_ref":  "demo-payment-1",
-            "idempotency_key":  "demo-payment-key-1",
-            "request_hash":  "1111111111111111111111111111111111111111111111111111111111111111",
-            "first_seen_at":  "2026-11-09T07:29:00Z",
-            "last_seen_at":  "2026-11-09T07:30:00Z",
-            "result_reference":  "demo-result-1",
-            "created_at":  "2026-11-09T07:29:00Z",
-            "approved_at":  "2026-11-09T07:30:00Z"
+            "map_id": "00000000-0000-4000-8000-000000000151",
+            "floor_plan_id": "00000000-0000-4000-8000-000000000141",
+            "version": 1,
+            "elements": [
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000041",
+                    "code": "A-01",
+                    "x": 0.05873015873015873,
+                    "y": 0.075,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000042",
+                    "code": "A-02",
+                    "x": 0.16984126984126985,
+                    "y": 0.07840909090909091,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000047",
+                    "code": "A-03",
+                    "x": 0.28253968253968254,
+                    "y": 0.08068181818181819,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000050",
+                    "code": "A-06",
+                    "x": 0.6222222222222222,
+                    "y": 0.08295454545454546,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000048",
+                    "code": "A-07",
+                    "x": 0.7333333333333333,
+                    "y": 0.07954545454545454,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000049",
+                    "code": "A-08",
+                    "x": 0.8436507936507937,
+                    "y": 0.07840909090909091,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000500",
+                    "code": "B-01",
+                    "x": 0.05793650793650794,
+                    "y": 0.3159090909090909,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000501",
+                    "code": "B-02",
+                    "x": 0.16746031746031745,
+                    "y": 0.31477272727272726,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000502",
+                    "code": "B-03",
+                    "x": 0.28015873015873016,
+                    "y": 0.32386363636363635,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000503",
+                    "code": "B-06",
+                    "x": 0.6214285714285714,
+                    "y": 0.32045454545454544,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000504",
+                    "code": "B-07",
+                    "x": 0.7341269841269841,
+                    "y": 0.32386363636363635,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000505",
+                    "code": "B-08",
+                    "x": 0.8436507936507937,
+                    "y": 0.325,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000506",
+                    "code": "C-01",
+                    "x": 0.06031746031746032,
+                    "y": 0.5431818181818182,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000507",
+                    "code": "C-02",
+                    "x": 0.16666666666666666,
+                    "y": 0.5397727272727273,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000508",
+                    "code": "C-03",
+                    "x": 0.28174603174603174,
+                    "y": 0.5477272727272727,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000509",
+                    "code": "C-06",
+                    "x": 0.6238095238095238,
+                    "y": 0.5477272727272727,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000510",
+                    "code": "C-07",
+                    "x": 0.7309523809523809,
+                    "y": 0.5477272727272727,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000511",
+                    "code": "C-08",
+                    "x": 0.8428571428571429,
+                    "y": 0.5465909090909091,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000512",
+                    "code": "D-01",
+                    "x": 0.06190476190476191,
+                    "y": 0.7465909090909091,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000513",
+                    "code": "D-02",
+                    "x": 0.173015873015873,
+                    "y": 0.7534090909090909,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000514",
+                    "code": "D-03",
+                    "x": 0.28174603174603174,
+                    "y": 0.75,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000515",
+                    "code": "D-06",
+                    "x": 0.6261904761904762,
+                    "y": 0.759090909090909,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000516",
+                    "code": "D-07",
+                    "x": 0.734920634920635,
+                    "y": 0.759090909090909,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000517",
+                    "code": "D-08",
+                    "x": 0.834920634920635,
+                    "y": 0.7522727272727273,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                }
+            ],
+            "status": "PUBLISHED",
+            "generated_at": "2026-11-09T07:00:00Z"
         },
         {
-            "payment_id":  "00000000-0000-4000-8000-000000000082",
-            "token_id":  "00000000-0000-4000-8000-000000000071",
-            "operation_type":  "RESERVATION",
-            "profile_id":  "00000000-0000-4000-8000-000000000012",
-            "amount":  5,
-            "currency":  "PEN",
-            "status":  "APPROVED",
-            "provider_operation_ref":  "demo-payment-2",
-            "idempotency_key":  "demo-payment-key-2",
-            "request_hash":  "2222222222222222222222222222222222222222222222222222222222222222",
-            "first_seen_at":  "2026-11-09T07:40:00Z",
-            "last_seen_at":  "2026-11-09T07:40:00Z",
-            "result_reference":  "demo-result-2",
-            "created_at":  "2026-11-09T07:40:00Z",
-            "approved_at":  "2026-11-09T07:40:00Z"
-        },
-        {
-            "payment_id":  "00000000-0000-4000-8000-000000000083",
-            "token_id":  "00000000-0000-4000-8000-000000000071",
-            "operation_type":  "ADDITIONAL_CHARGE",
-            "profile_id":  "00000000-0000-4000-8000-000000000012",
-            "amount":  2,
-            "currency":  "PEN",
-            "status":  "APPROVED",
-            "provider_operation_ref":  "demo-payment-3",
-            "idempotency_key":  "demo-payment-key-3",
-            "request_hash":  "3333333333333333333333333333333333333333333333333333333333333333",
-            "first_seen_at":  "2026-11-09T10:20:00Z",
-            "last_seen_at":  "2026-11-09T10:20:00Z",
-            "result_reference":  "demo-result-3",
-            "created_at":  "2026-11-09T10:20:00Z",
-            "approved_at":  "2026-11-09T10:20:00Z"
-        },
-        {
-            "payment_id":  "00000000-0000-4000-8000-000000000084",
-            "token_id":  "00000000-0000-4000-8000-000000000071",
-            "operation_type":  "SUBSCRIPTION",
-            "profile_id":  "00000000-0000-4000-8000-000000000012",
-            "amount":  15,
-            "currency":  "PEN",
-            "status":  "APPROVED",
-            "provider_operation_ref":  "demo-subscription-driver",
-            "idempotency_key":  "demo-subscription-driver",
-            "request_hash":  "1111111111111111111111111111111111111111111111111111111111111111",
-            "first_seen_at":  "2026-11-09T12:30:00Z",
-            "last_seen_at":  "2026-11-09T12:30:00Z",
-            "result_reference":  "/api/v1/subscriptions/00000000-0000-4000-8000-000000000191",
-            "created_at":  "2026-11-09T12:30:00Z",
-            "approved_at":  "2026-11-09T12:30:00Z"
-        },
-        {
-            "payment_id":  "00000000-0000-4000-8000-000000000085",
-            "token_id":  "00000000-0000-4000-8000-000000000072",
-            "operation_type":  "SUBSCRIPTION",
-            "profile_id":  "00000000-0000-4000-8000-000000000011",
-            "amount":  78,
-            "currency":  "PEN",
-            "status":  "APPROVED",
-            "provider_operation_ref":  "demo-subscription-tenant",
-            "idempotency_key":  "demo-subscription-tenant",
-            "request_hash":  "1111111111111111111111111111111111111111111111111111111111111111",
-            "first_seen_at":  "2026-11-09T12:30:00Z",
-            "last_seen_at":  "2026-11-09T12:30:00Z",
-            "result_reference":  "/api/v1/subscriptions/00000000-0000-4000-8000-000000000192",
-            "created_at":  "2026-11-09T12:30:00Z",
-            "approved_at":  "2026-11-09T12:30:00Z"
+            "map_id": "00000000-0000-4000-8000-000000000152",
+            "floor_plan_id": "00000000-0000-4000-8000-000000000142",
+            "version": 1,
+            "elements": [
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000043",
+                    "code": "A-01",
+                    "x": 0.05873015873015873,
+                    "y": 0.075,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000044",
+                    "code": "A-02",
+                    "x": 0.16984126984126985,
+                    "y": 0.07840909090909091,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000051",
+                    "code": "A-03",
+                    "x": 0.28253968253968254,
+                    "y": 0.08068181818181819,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000054",
+                    "code": "A-06",
+                    "x": 0.6222222222222222,
+                    "y": 0.08295454545454546,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000052",
+                    "code": "A-07",
+                    "x": 0.7333333333333333,
+                    "y": 0.07954545454545454,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000053",
+                    "code": "A-08",
+                    "x": 0.8436507936507937,
+                    "y": 0.07840909090909091,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000524",
+                    "code": "B-01",
+                    "x": 0.05793650793650794,
+                    "y": 0.3159090909090909,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000525",
+                    "code": "B-02",
+                    "x": 0.16746031746031745,
+                    "y": 0.31477272727272726,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000526",
+                    "code": "B-03",
+                    "x": 0.28015873015873016,
+                    "y": 0.32386363636363635,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000527",
+                    "code": "B-06",
+                    "x": 0.6214285714285714,
+                    "y": 0.32045454545454544,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000528",
+                    "code": "B-07",
+                    "x": 0.7341269841269841,
+                    "y": 0.32386363636363635,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000529",
+                    "code": "B-08",
+                    "x": 0.8436507936507937,
+                    "y": 0.325,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000530",
+                    "code": "C-01",
+                    "x": 0.06031746031746032,
+                    "y": 0.5431818181818182,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000531",
+                    "code": "C-02",
+                    "x": 0.16666666666666666,
+                    "y": 0.5397727272727273,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000532",
+                    "code": "C-03",
+                    "x": 0.28174603174603174,
+                    "y": 0.5477272727272727,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000533",
+                    "code": "C-06",
+                    "x": 0.6238095238095238,
+                    "y": 0.5477272727272727,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000534",
+                    "code": "C-07",
+                    "x": 0.7309523809523809,
+                    "y": 0.5477272727272727,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000535",
+                    "code": "C-08",
+                    "x": 0.8428571428571429,
+                    "y": 0.5465909090909091,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000536",
+                    "code": "D-01",
+                    "x": 0.06190476190476191,
+                    "y": 0.7465909090909091,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000537",
+                    "code": "D-02",
+                    "x": 0.173015873015873,
+                    "y": 0.7534090909090909,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000538",
+                    "code": "D-03",
+                    "x": 0.28174603174603174,
+                    "y": 0.75,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000539",
+                    "code": "D-06",
+                    "x": 0.6261904761904762,
+                    "y": 0.759090909090909,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000540",
+                    "code": "D-07",
+                    "x": 0.734920634920635,
+                    "y": 0.759090909090909,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                },
+                {
+                    "type": "SPOT",
+                    "spot_id": "00000000-0000-4000-8000-000000000541",
+                    "code": "D-08",
+                    "x": 0.834920634920635,
+                    "y": 0.7522727272727273,
+                    "width": 0.07777777777777778,
+                    "height": 0.16590909090909092
+                }
+            ],
+            "status": "PUBLISHED",
+            "generated_at": "2026-11-09T07:00:00Z"
         }
     ],
-    "reservations":  [
-                         {
-                             "reservation_id":  "00000000-0000-4000-8000-000000000091",
-                             "parent_reservation_id":  null,
-                             "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                             "profile_id":  "00000000-0000-4000-8000-000000000012",
-                             "vehicle_id":  "00000000-0000-4000-8000-000000000051",
-                             "zone_id":  "00000000-0000-4000-8000-000000000031",
-                             "spot_id":  "00000000-0000-4000-8000-000000000041",
-                             "start_at":  "2026-11-09T08:00:00Z",
-                             "end_at":  "2026-11-09T10:00:00Z",
-                             "amount":  10,
-                             "status":  "OVERSTAYED",
-                             "payment_id":  "00000000-0000-4000-8000-000000000081",
-                             "lock_status":  "RELEASED",
-                             "locked_at":  null,
-                             "lock_expires_at":  null,
-                             "created_at":  "2026-11-09T07:25:00Z",
-                             "updated_at":  "2026-11-09T10:15:00Z"
-                         },
-                         {
-                             "reservation_id":  "00000000-0000-4000-8000-000000000092",
-                             "parent_reservation_id":  null,
-                             "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                             "profile_id":  "00000000-0000-4000-8000-000000000012",
-                             "vehicle_id":  "00000000-0000-4000-8000-000000000051",
-                             "zone_id":  "00000000-0000-4000-8000-000000000031",
-                             "spot_id":  "00000000-0000-4000-8000-000000000042",
-                             "start_at":  "2026-11-09T11:00:00Z",
-                             "end_at":  "2026-11-09T12:00:00Z",
-                             "amount":  5,
-                             "status":  "COMPLETED",
-                             "payment_id":  "00000000-0000-4000-8000-000000000082",
-                             "lock_status":  "RELEASED",
-                             "locked_at":  null,
-                             "lock_expires_at":  null,
-                             "created_at":  "2026-11-09T07:35:00Z",
-                             "updated_at":  "2026-11-09T12:00:00Z"
-                         }
-                     ],
-    "parking_sessions":  [
-                             {
-                                 "session_id":  "00000000-0000-4000-8000-000000000161",
-                                 "reservation_id":  "00000000-0000-4000-8000-000000000091",
-                                 "profile_id":  "00000000-0000-4000-8000-000000000012",
-                                 "vehicle_id":  "00000000-0000-4000-8000-000000000051",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000041",
-                                 "entry_at":  "2026-11-09T08:00:00Z",
-                                 "exit_at":  "2026-11-09T10:15:00Z",
-                                 "status":  "COMPLETED"
-                             },
-                             {
-                                 "session_id":  "00000000-0000-4000-8000-000000000162",
-                                 "reservation_id":  "00000000-0000-4000-8000-000000000092",
-                                 "profile_id":  "00000000-0000-4000-8000-000000000012",
-                                 "vehicle_id":  "00000000-0000-4000-8000-000000000051",
-                                 "spot_id":  "00000000-0000-4000-8000-000000000042",
-                                 "entry_at":  "2026-11-09T11:00:00Z",
-                                 "exit_at":  "2026-11-09T12:00:00Z",
-                                 "status":  "COMPLETED"
-                             }
-                         ],
-    "guest_parking_sessions":  [
-                                   {
-                                       "guest_session_id":  "00000000-0000-4000-8000-000000000171",
-                                       "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                       "zone_id":  "00000000-0000-4000-8000-000000000032",
-                                       "spot_id":  "00000000-0000-4000-8000-000000000043",
-                                       "manual_plate":  "DEM-999",
-                                       "entry_at":  "2026-11-09T07:45:00Z",
-                                       "exit_at":  "2026-11-09T08:45:00Z",
-                                       "calculated_amount":  5,
-                                       "physical_payment_method":  "CASH",
-                                       "physical_payment_confirmed":  true,
-                                       "status":  "CLOSED"
-                                   }
-                               ],
-    "payment_attempts":  [
-                             {
-                                 "attempt_id":  "00000000-0000-4000-8000-000000000181",
-                                 "payment_id":  "00000000-0000-4000-8000-000000000081",
-                                 "attempt_number":  1,
-                                 "started_at":  "2026-11-09T07:29:00Z",
-                                 "finished_at":  "2026-11-09T07:29:00Z",
-                                 "status":  "TRANSIENT_FAILURE",
-                                 "error_code":  "DEMO_TIMEOUT",
-                                 "next_attempt_at":  "2026-11-09T07:30:00Z"
-                             },
-                             {
-                                 "attempt_id":  "00000000-0000-4000-8000-000000000182",
-                                 "payment_id":  "00000000-0000-4000-8000-000000000081",
-                                 "attempt_number":  2,
-                                 "started_at":  "2026-11-09T07:30:00Z",
-                                 "finished_at":  "2026-11-09T07:30:00Z",
-                                 "status":  "SUCCESS",
-                                 "error_code":  null,
-                                 "next_attempt_at":  null
-                             },
-                             {
-                                 "attempt_id":  "00000000-0000-4000-8000-000000000183",
-                                 "payment_id":  "00000000-0000-4000-8000-000000000082",
-                                 "attempt_number":  1,
-                                 "started_at":  "2026-11-09T07:40:00Z",
-                                 "finished_at":  "2026-11-09T07:40:00Z",
-                                 "status":  "SUCCESS",
-                                 "error_code":  null,
-                                 "next_attempt_at":  null
-                             },
-                             {
-                                 "attempt_id":  "00000000-0000-4000-8000-000000000184",
-                                 "payment_id":  "00000000-0000-4000-8000-000000000083",
-                                 "attempt_number":  1,
-                                 "started_at":  "2026-11-09T10:20:00Z",
-                                 "finished_at":  "2026-11-09T10:20:00Z",
-                                 "status":  "SUCCESS",
-                                 "error_code":  null,
-                                 "next_attempt_at":  null
-                             },
-                             {
-                                 "attempt_id":  "00000000-0000-4000-8000-000000000186",
-                                 "payment_id":  "00000000-0000-4000-8000-000000000084",
-                                 "attempt_number":  1,
-                                 "started_at":  "2026-11-09T12:30:00Z",
-                                 "finished_at":  "2026-11-09T12:30:00Z",
-                                 "status":  "SUCCESS",
-                                 "error_code":  null,
-                                 "next_attempt_at":  null
-                             },
-                             {
-                                 "attempt_id":  "00000000-0000-4000-8000-000000000187",
-                                 "payment_id":  "00000000-0000-4000-8000-000000000085",
-                                 "attempt_number":  1,
-                                 "started_at":  "2026-11-09T12:30:00Z",
-                                 "finished_at":  "2026-11-09T12:30:00Z",
-                                 "status":  "SUCCESS",
-                                 "error_code":  null,
-                                 "next_attempt_at":  null
-                             }
-                         ],
-    "subscriptions":  [
+    "payment_tokens": [
         {
-            "subscription_id":  "00000000-0000-4000-8000-000000000191",
-            "profile_id":  "00000000-0000-4000-8000-000000000012",
-            "tenant_id":  null,
-            "plan":  {
-                         "code":  "DRIVER_MONTHLY",
-                         "audience":  "DRIVER",
-                         "billing_period_months":  1,
-                         "discount_percent":  10,
-                         "price":  15
-                     },
-            "start_at":  "2026-11-09T12:30:00Z",
-            "end_at":  null,
-            "status":  "ACTIVE",
-            "payment_id":  "00000000-0000-4000-8000-000000000084"
+            "token_id": "00000000-0000-4000-8000-000000000071",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "provider_token_ref": "simulated:visa:4242:00000000-0000-4000-8000-000000000071",
+            "brand": "VISA",
+            "last_four": "4242",
+            "expiration_month": 12,
+            "expiration_year": 2030,
+            "is_default": false,
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "revoked_at": null
         },
         {
-            "subscription_id":  "00000000-0000-4000-8000-000000000192",
-            "profile_id":  null,
-            "tenant_id":  "00000000-0000-4000-8000-000000000021",
-            "plan":  {
-                         "code":  "TENANT_MONTHLY",
-                         "audience":  "PARKING_ADMIN",
-                         "billing_period_months":  1,
-                         "app_usage_price":  30,
-                         "price_per_iot_device":  1,
-                         "price":  78,
-                         "parking_spot_count":  48,
-                         "included_sensors":  48,
-                         "licensed_spot_ids":  [
-                                                   "00000000-0000-4000-8000-000000000041",
-                                                   "00000000-0000-4000-8000-000000000042",
-                                                   "00000000-0000-4000-8000-000000000043",
-                                                   "00000000-0000-4000-8000-000000000044",
-                                                   "00000000-0000-4000-8000-000000000047",
-                                                   "00000000-0000-4000-8000-000000000048",
-                                                   "00000000-0000-4000-8000-000000000049",
-                                                   "00000000-0000-4000-8000-000000000050",
-                                                   "00000000-0000-4000-8000-000000000051",
-                                                   "00000000-0000-4000-8000-000000000052",
-                                                   "00000000-0000-4000-8000-000000000053",
-                                                   "00000000-0000-4000-8000-000000000054",
-                                                   "00000000-0000-4000-8000-000000000500",
-                                                   "00000000-0000-4000-8000-000000000501",
-                                                   "00000000-0000-4000-8000-000000000502",
-                                                   "00000000-0000-4000-8000-000000000503",
-                                                   "00000000-0000-4000-8000-000000000504",
-                                                   "00000000-0000-4000-8000-000000000505",
-                                                   "00000000-0000-4000-8000-000000000506",
-                                                   "00000000-0000-4000-8000-000000000507",
-                                                   "00000000-0000-4000-8000-000000000508",
-                                                   "00000000-0000-4000-8000-000000000509",
-                                                   "00000000-0000-4000-8000-000000000510",
-                                                   "00000000-0000-4000-8000-000000000511",
-                                                   "00000000-0000-4000-8000-000000000512",
-                                                   "00000000-0000-4000-8000-000000000513",
-                                                   "00000000-0000-4000-8000-000000000514",
-                                                   "00000000-0000-4000-8000-000000000515",
-                                                   "00000000-0000-4000-8000-000000000516",
-                                                   "00000000-0000-4000-8000-000000000517",
-                                                   "00000000-0000-4000-8000-000000000524",
-                                                   "00000000-0000-4000-8000-000000000525",
-                                                   "00000000-0000-4000-8000-000000000526",
-                                                   "00000000-0000-4000-8000-000000000527",
-                                                   "00000000-0000-4000-8000-000000000528",
-                                                   "00000000-0000-4000-8000-000000000529",
-                                                   "00000000-0000-4000-8000-000000000530",
-                                                   "00000000-0000-4000-8000-000000000531",
-                                                   "00000000-0000-4000-8000-000000000532",
-                                                   "00000000-0000-4000-8000-000000000533",
-                                                   "00000000-0000-4000-8000-000000000534",
-                                                   "00000000-0000-4000-8000-000000000535",
-                                                   "00000000-0000-4000-8000-000000000536",
-                                                   "00000000-0000-4000-8000-000000000537",
-                                                   "00000000-0000-4000-8000-000000000538",
-                                                   "00000000-0000-4000-8000-000000000539",
-                                                   "00000000-0000-4000-8000-000000000540",
-                                                   "00000000-0000-4000-8000-000000000541"
-                                               ]
-                     },
-            "start_at":  "2026-11-09T12:30:00Z",
-            "end_at":  null,
-            "status":  "ACTIVE",
-            "payment_id":  "00000000-0000-4000-8000-000000000085"
+            "token_id": "00000000-0000-4000-8000-000000000072",
+            "profile_id": "00000000-0000-4000-8000-000000000011",
+            "provider_token_ref": "simulated:visa:4242:00000000-0000-4000-8000-000000000072",
+            "brand": "VISA",
+            "last_four": "4242",
+            "expiration_month": 12,
+            "expiration_year": 2030,
+            "is_default": false,
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "revoked_at": null
+        },
+        {
+            "token_id": "00000000-0000-4000-8000-000000000905",
+            "profile_id": "00000000-0000-4000-8000-000000000903",
+            "provider_token_ref": "simulated:visa:4242:00000000-0000-4000-8000-000000000905",
+            "brand": "VISA",
+            "last_four": "4242",
+            "expiration_month": 12,
+            "expiration_year": 2030,
+            "is_default": false,
+            "status": "ACTIVE",
+            "created_at": "2026-11-09T07:00:00Z",
+            "revoked_at": null
         }
     ],
-    "additional_charges":  [
-                               {
-                                   "charge_id":  "00000000-0000-4000-8000-000000000201",
-                                   "reservation_id":  "00000000-0000-4000-8000-000000000091",
-                                   "payment_id":  null,
-                                   "amount":  5,
-                                   "reason":  "OVERSTAY",
-                                   "evidence_ref":  "demo://evidence/overstay-001",
-                                   "status":  "PENDING",
-                                   "created_at":  "2026-11-09T10:15:00Z"
-                               },
-                               {
-                                   "charge_id":  "00000000-0000-4000-8000-000000000202",
-                                   "reservation_id":  "00000000-0000-4000-8000-000000000092",
-                                   "payment_id":  null,
-                                   "amount":  3,
-                                   "reason":  "DAMAGE",
-                                   "evidence_ref":  "demo://evidence/damage-002",
-                                   "status":  "PENDING",
-                                   "created_at":  "2026-11-09T12:10:00Z"
-                               },
-                               {
-                                   "charge_id":  "00000000-0000-4000-8000-000000000203",
-                                   "reservation_id":  "00000000-0000-4000-8000-000000000091",
-                                   "payment_id":  "00000000-0000-4000-8000-000000000083",
-                                   "amount":  2,
-                                   "reason":  "DAMAGE",
-                                   "evidence_ref":  "demo://evidence/damage-001",
-                                   "status":  "PAID",
-                                   "created_at":  "2026-11-09T10:16:00Z"
-                               }
-                           ],
-    "outstanding_balances":  [
-                                 {
-                                     "balance_id":  "00000000-0000-4000-8000-000000000211",
-                                     "profile_id":  "00000000-0000-4000-8000-000000000012",
-                                     "charge_id":  "00000000-0000-4000-8000-000000000201",
-                                     "amount":  5,
-                                     "due_at":  "2026-11-09T10:15:00Z",
-                                     "status":  "OPEN",
-                                     "created_at":  "2026-11-09T10:15:00Z",
-                                     "regularized_at":  null
-                                 },
-                                 {
-                                     "balance_id":  "00000000-0000-4000-8000-000000000212",
-                                     "profile_id":  "00000000-0000-4000-8000-000000000012",
-                                     "charge_id":  "00000000-0000-4000-8000-000000000202",
-                                     "amount":  3,
-                                     "due_at":  "2026-11-09T12:10:00Z",
-                                     "status":  "OPEN",
-                                     "created_at":  "2026-11-09T12:10:00Z",
-                                     "regularized_at":  null
-                                 }
-                             ],
-    "refunds":  [
-                    {
-                        "refund_id":  "00000000-0000-4000-8000-000000000221",
-                        "payment_id":  "00000000-0000-4000-8000-000000000082",
-                        "reservation_change_id":  null,
-                        "amount":  1,
-                        "reason":  "Billing adjustment",
-                        "status":  "COMPLETED",
-                        "provider_operation_ref":  "demo-refund-001",
-                        "requested_at":  "2026-11-09T12:20:00Z",
-                        "completed_at":  "2026-11-09T12:25:00Z"
-                    }
-                ],
-    "billing_documents":  [
-                              {
-                                  "document_id":  "00000000-0000-4000-8000-000000000231",
-                                  "payment_id":  "00000000-0000-4000-8000-000000000081",
-                                  "document_type":  "ELECTRONIC_RECEIPT",
-                                  "document_number":  "00000001",
-                                  "series":  "R001",
-                                  "legal_name":  "Juan Paredes",
-                                  "tax_data":  {
-                                                   "document_type":  "DNI",
-                                                   "document_number":  "00000000"
-                                               },
-                                  "issued_at":  "2026-11-09T07:30:00Z",
-                                  "status":  "ISSUED"
-                              },
-                              {
-                                  "document_id":  "00000000-0000-4000-8000-000000000232",
-                                  "payment_id":  "00000000-0000-4000-8000-000000000082",
-                                  "document_type":  "ELECTRONIC_RECEIPT",
-                                  "document_number":  "00000002",
-                                  "series":  "R001",
-                                  "legal_name":  "Juan Paredes",
-                                  "tax_data":  {
-                                                   "document_type":  "DNI",
-                                                   "document_number":  "00000000"
-                                               },
-                                  "issued_at":  "2026-11-09T07:40:00Z",
-                                  "status":  "ISSUED"
-                              },
-                              {
-                                  "document_id":  "00000000-0000-4000-8000-000000000233",
-                                  "payment_id":  "00000000-0000-4000-8000-000000000083",
-                                  "document_type":  "ELECTRONIC_RECEIPT",
-                                  "document_number":  "00000003",
-                                  "series":  "R001",
-                                  "legal_name":  "Juan Paredes",
-                                  "tax_data":  {
-                                                   "document_type":  "DNI",
-                                                   "document_number":  "00000000"
-                                               },
-                                  "issued_at":  "2026-11-09T10:20:00Z",
-                                  "status":  "ISSUED"
-                              }
-                          ],
-    "occupancy_sensors":  [
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000241",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000031",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000041",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  {
-                                                        "topic":  "demo/spotgo/sensors/1/occupancy"
-                                                    },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000242",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000031",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000042",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  {
-                                                        "topic":  "demo/spotgo/sensors/2/occupancy"
-                                                    },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000243",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000032",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000043",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  {
-                                                        "topic":  "demo/spotgo/sensors/3/occupancy"
-                                                    },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000244",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000032",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000044",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  {
-                                                        "topic":  "demo/spotgo/sensors/4/occupancy"
-                                                    },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000245",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000031",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000047",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  { "topic":  "demo/spotgo/sensors/5/occupancy" },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000246",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000031",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000048",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  { "topic":  "demo/spotgo/sensors/6/occupancy" },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000247",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000031",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000049",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  { "topic":  "demo/spotgo/sensors/7/occupancy" },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000248",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000031",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000050",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  { "topic":  "demo/spotgo/sensors/8/occupancy" },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000249",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000032",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000051",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  { "topic":  "demo/spotgo/sensors/9/occupancy" },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000250",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000032",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000052",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  { "topic":  "demo/spotgo/sensors/10/occupancy" },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000251",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000032",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000053",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  { "topic":  "demo/spotgo/sensors/11/occupancy" },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              },
-                              {
-                                  "sensor_id":  "00000000-0000-4000-8000-000000000252",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000032",
-                                  "spot_id":  "00000000-0000-4000-8000-000000000054",
-                                  "protocol":  "MQTT",
-                                  "status":  "ACTIVE",
-                                  "last_seen_at":  "2026-11-09T13:55:01Z",
-                                  "configuration":  { "topic":  "demo/spotgo/sensors/12/occupancy" },
-                                  "installed_at":  "2026-11-09T13:00:00Z"
-                              }
-                          ],
-    "occupancy_readings":  [
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000251",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000241",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000041",
-                                   "occupancy_status":  "OCCUPIED",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "05759cc0f6ed467d1241afd799aa52427e7777052bb1a34a23ff214f16fc121b"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000252",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000242",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000042",
-                                   "occupancy_status":  "AVAILABLE",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "9dd5527bffbdc58b50518a78f8eae62a38dd7b00fe68459929d6c45eddf4fd09"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000253",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000243",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000043",
-                                   "occupancy_status":  "OCCUPIED",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "818e9448e5179ba3efece7ef48a00693a5367d74637226ce61b965b1d2a6be3e"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000254",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000244",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000044",
-                                   "occupancy_status":  "AVAILABLE",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "bb3116d1e0111b75ce33e9c84459393692dc90994e08f855928150e2d5841c10"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000255",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000245",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000047",
-                                   "occupancy_status":  "AVAILABLE",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "be7ed648fe0b2505aaa6b2b7499b97d610a5650ffd2cd0e91c48e320cec8ff9c"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000256",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000246",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000048",
-                                   "occupancy_status":  "AVAILABLE",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "b792dad7c4a90964a2a7c591352bdfa2e7ba52c8fdfe50f69522658b8a7363a0"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000257",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000247",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000049",
-                                   "occupancy_status":  "OCCUPIED",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "6ac6dfc09da5b34d7850f6bbfe0c03035b33688c7be9936585a26da0b7b5d15b"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000258",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000248",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000050",
-                                   "occupancy_status":  "AVAILABLE",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "34bab8d39480c888334f3438831c8183b3d32a77cd981e20e98fbbabcb9a09a2"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000259",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000249",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000051",
-                                   "occupancy_status":  "AVAILABLE",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "6737f9ca4d249581b206788b8d45cdd4ef2fd5e00d6159da258efa14b36d69e6"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000260",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000250",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000052",
-                                   "occupancy_status":  "AVAILABLE",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "85111f7a03cf7b825a51beb30dac307a0d9b8b8094ffda2fa35adb451fa43336"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000261",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000251",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000053",
-                                   "occupancy_status":  "OCCUPIED",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "a20624c276ed6fcb910e3b3face0d01ce0d3da7efd6034d2155cca800e6a88de"
-                               },
-                               {
-                                   "reading_id":  "00000000-0000-4000-8000-000000000262",
-                                   "sensor_id":  "00000000-0000-4000-8000-000000000252",
-                                   "spot_id":  "00000000-0000-4000-8000-000000000054",
-                                   "occupancy_status":  "AVAILABLE",
-                                   "occurred_at":  "2026-11-09T13:55:00Z",
-                                   "received_at":  "2026-11-09T13:55:01Z",
-                                   "quality":  99,
-                                   "payload_hash":  "702bcca130170fc303b6105cfdf840f5b25c218bec99dac5de15aadcfa282720"
-                               }
-                           ],
-    "sensor_health_events":  [],
-    "occupancy_conflicts":  [],
-    "occupancy_alerts":  [],
-    "capacity_alerts":  [],
-    "capacity_snapshots":  [
-                               {
-                                   "snapshot_id":  "00000000-0000-4000-8000-000000000291",
-                                   "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                   "zone_id":  "00000000-0000-4000-8000-000000000031",
-                                   "occupied_count":  1,
-                                   "total_count":  2,
-                                   "percentage":  50,
-                                   "observed_at":  "2026-11-09T13:55:01Z"
-                               },
-                               {
-                                   "snapshot_id":  "00000000-0000-4000-8000-000000000292",
-                                   "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                   "zone_id":  "00000000-0000-4000-8000-000000000032",
-                                   "occupied_count":  1,
-                                   "total_count":  2,
-                                   "percentage":  50,
-                                   "observed_at":  "2026-11-09T13:55:01Z"
-                               },
-                               {
-                                   "snapshot_id":  "00000000-0000-4000-8000-000000000293",
-                                   "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                   "zone_id":  null,
-                                   "occupied_count":  2,
-                                   "total_count":  4,
-                                   "percentage":  50,
-                                   "observed_at":  "2026-11-09T13:55:01Z"
-                               }
-                           ],
-    "occupancy_reports":  [
-                              {
-                                  "report_id":  "00000000-0000-4000-8000-000000000301",
-                                  "tenant_id":  "00000000-0000-4000-8000-000000000021",
-                                  "zone_id":  "00000000-0000-4000-8000-000000000031",
-                                  "interval_start":  "2026-11-09T13:00:00Z",
-                                  "interval_end":  "2026-11-09T15:00:00Z",
-                                  "totals":  {
-                                                 "peak_occupancy_percentage":  50,
-                                                 "average_sample_occupancy_percentage":  50,
-                                                 "snapshots_count":  1,
-                                                 "alerts_count":  2
-                                             },
-                                  "generated_at":  "2026-11-09T15:05:00Z",
-                                  "status":  "GENERATED"
-                              }
-                          ]
+    "digital_payments": [
+        {
+            "payment_id": "00000000-0000-4000-8000-000000000081",
+            "token_id": "00000000-0000-4000-8000-000000000071",
+            "operation_type": "RESERVATION",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "amount": 10,
+            "currency": "PEN",
+            "status": "APPROVED",
+            "provider_operation_ref": "demo-payment-1",
+            "idempotency_key": "demo-payment-key-1",
+            "request_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+            "first_seen_at": "2026-11-09T07:29:00Z",
+            "last_seen_at": "2026-11-09T07:30:00Z",
+            "result_reference": "demo-result-1",
+            "created_at": "2026-11-09T07:29:00Z",
+            "approved_at": "2026-11-09T07:30:00Z"
+        },
+        {
+            "payment_id": "00000000-0000-4000-8000-000000000082",
+            "token_id": "00000000-0000-4000-8000-000000000071",
+            "operation_type": "RESERVATION",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "amount": 5,
+            "currency": "PEN",
+            "status": "APPROVED",
+            "provider_operation_ref": "demo-payment-2",
+            "idempotency_key": "demo-payment-key-2",
+            "request_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+            "first_seen_at": "2026-11-09T07:40:00Z",
+            "last_seen_at": "2026-11-09T07:40:00Z",
+            "result_reference": "demo-result-2",
+            "created_at": "2026-11-09T07:40:00Z",
+            "approved_at": "2026-11-09T07:40:00Z"
+        },
+        {
+            "payment_id": "00000000-0000-4000-8000-000000000083",
+            "token_id": "00000000-0000-4000-8000-000000000071",
+            "operation_type": "ADDITIONAL_CHARGE",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "amount": 2,
+            "currency": "PEN",
+            "status": "APPROVED",
+            "provider_operation_ref": "demo-payment-3",
+            "idempotency_key": "demo-payment-key-3",
+            "request_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+            "first_seen_at": "2026-11-09T10:20:00Z",
+            "last_seen_at": "2026-11-09T10:20:00Z",
+            "result_reference": "demo-result-3",
+            "created_at": "2026-11-09T10:20:00Z",
+            "approved_at": "2026-11-09T10:20:00Z"
+        },
+        {
+            "payment_id": "00000000-0000-4000-8000-000000000084",
+            "token_id": "00000000-0000-4000-8000-000000000071",
+            "operation_type": "SUBSCRIPTION",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "amount": 15,
+            "currency": "PEN",
+            "status": "APPROVED",
+            "provider_operation_ref": "demo-subscription-driver",
+            "idempotency_key": "demo-subscription-driver",
+            "request_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+            "first_seen_at": "2026-11-09T12:30:00Z",
+            "last_seen_at": "2026-11-09T12:30:00Z",
+            "result_reference": "/api/v1/subscriptions/00000000-0000-4000-8000-000000000191",
+            "created_at": "2026-11-09T12:30:00Z",
+            "approved_at": "2026-11-09T12:30:00Z"
+        },
+        {
+            "payment_id": "00000000-0000-4000-8000-000000000085",
+            "token_id": "00000000-0000-4000-8000-000000000072",
+            "operation_type": "SUBSCRIPTION",
+            "profile_id": "00000000-0000-4000-8000-000000000011",
+            "amount": 78,
+            "currency": "PEN",
+            "status": "APPROVED",
+            "provider_operation_ref": "demo-subscription-tenant",
+            "idempotency_key": "demo-subscription-tenant",
+            "request_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+            "first_seen_at": "2026-11-09T12:30:00Z",
+            "last_seen_at": "2026-11-09T12:30:00Z",
+            "result_reference": "/api/v1/subscriptions/00000000-0000-4000-8000-000000000192",
+            "created_at": "2026-11-09T12:30:00Z",
+            "approved_at": "2026-11-09T12:30:00Z"
+        },
+        {
+            "payment_id": "00000000-0000-4000-8000-000000000906",
+            "token_id": "00000000-0000-4000-8000-000000000905",
+            "operation_type": "SUBSCRIPTION",
+            "profile_id": "00000000-0000-4000-8000-000000000903",
+            "amount": 36,
+            "currency": "PEN",
+            "status": "APPROVED",
+            "provider_operation_ref": "demo-subscription-miraflores",
+            "idempotency_key": "demo-subscription-miraflores",
+            "request_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+            "first_seen_at": "2026-11-09T12:30:00Z",
+            "last_seen_at": "2026-11-09T12:30:00Z",
+            "result_reference": "/api/v1/subscriptions/00000000-0000-4000-8000-000000000907",
+            "created_at": "2026-11-09T12:30:00Z",
+            "approved_at": "2026-11-09T12:30:00Z"
+        }
+    ],
+    "reservations": [
+        {
+            "reservation_id": "00000000-0000-4000-8000-000000000091",
+            "parent_reservation_id": null,
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "vehicle_id": "00000000-0000-4000-8000-000000000051",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "spot_id": "00000000-0000-4000-8000-000000000041",
+            "start_at": "2026-11-09T08:00:00Z",
+            "end_at": "2026-11-09T10:00:00Z",
+            "amount": 10,
+            "status": "OVERSTAYED",
+            "payment_id": "00000000-0000-4000-8000-000000000081",
+            "lock_status": "RELEASED",
+            "locked_at": null,
+            "lock_expires_at": null,
+            "created_at": "2026-11-09T07:25:00Z",
+            "updated_at": "2026-11-09T10:15:00Z"
+        },
+        {
+            "reservation_id": "00000000-0000-4000-8000-000000000092",
+            "parent_reservation_id": null,
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "vehicle_id": "00000000-0000-4000-8000-000000000051",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "spot_id": "00000000-0000-4000-8000-000000000042",
+            "start_at": "2026-11-09T11:00:00Z",
+            "end_at": "2026-11-09T12:00:00Z",
+            "amount": 5,
+            "status": "COMPLETED",
+            "payment_id": "00000000-0000-4000-8000-000000000082",
+            "lock_status": "RELEASED",
+            "locked_at": null,
+            "lock_expires_at": null,
+            "created_at": "2026-11-09T07:35:00Z",
+            "updated_at": "2026-11-09T12:00:00Z"
+        }
+    ],
+    "parking_sessions": [
+        {
+            "session_id": "00000000-0000-4000-8000-000000000161",
+            "reservation_id": "00000000-0000-4000-8000-000000000091",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "vehicle_id": "00000000-0000-4000-8000-000000000051",
+            "spot_id": "00000000-0000-4000-8000-000000000041",
+            "entry_at": "2026-11-09T08:00:00Z",
+            "exit_at": "2026-11-09T10:15:00Z",
+            "status": "COMPLETED"
+        },
+        {
+            "session_id": "00000000-0000-4000-8000-000000000162",
+            "reservation_id": "00000000-0000-4000-8000-000000000092",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "vehicle_id": "00000000-0000-4000-8000-000000000051",
+            "spot_id": "00000000-0000-4000-8000-000000000042",
+            "entry_at": "2026-11-09T11:00:00Z",
+            "exit_at": "2026-11-09T12:00:00Z",
+            "status": "COMPLETED"
+        }
+    ],
+    "guest_parking_sessions": [
+        {
+            "guest_session_id": "00000000-0000-4000-8000-000000000171",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "spot_id": "00000000-0000-4000-8000-000000000043",
+            "manual_plate": "DEM-999",
+            "entry_at": "2026-11-09T07:45:00Z",
+            "exit_at": "2026-11-09T08:45:00Z",
+            "calculated_amount": 5,
+            "physical_payment_method": "CASH",
+            "physical_payment_confirmed": true,
+            "status": "CLOSED"
+        }
+    ],
+    "payment_attempts": [
+        {
+            "attempt_id": "00000000-0000-4000-8000-000000000181",
+            "payment_id": "00000000-0000-4000-8000-000000000081",
+            "attempt_number": 1,
+            "started_at": "2026-11-09T07:29:00Z",
+            "finished_at": "2026-11-09T07:29:00Z",
+            "status": "TRANSIENT_FAILURE",
+            "error_code": "DEMO_TIMEOUT",
+            "next_attempt_at": "2026-11-09T07:30:00Z"
+        },
+        {
+            "attempt_id": "00000000-0000-4000-8000-000000000182",
+            "payment_id": "00000000-0000-4000-8000-000000000081",
+            "attempt_number": 2,
+            "started_at": "2026-11-09T07:30:00Z",
+            "finished_at": "2026-11-09T07:30:00Z",
+            "status": "SUCCESS",
+            "error_code": null,
+            "next_attempt_at": null
+        },
+        {
+            "attempt_id": "00000000-0000-4000-8000-000000000183",
+            "payment_id": "00000000-0000-4000-8000-000000000082",
+            "attempt_number": 1,
+            "started_at": "2026-11-09T07:40:00Z",
+            "finished_at": "2026-11-09T07:40:00Z",
+            "status": "SUCCESS",
+            "error_code": null,
+            "next_attempt_at": null
+        },
+        {
+            "attempt_id": "00000000-0000-4000-8000-000000000184",
+            "payment_id": "00000000-0000-4000-8000-000000000083",
+            "attempt_number": 1,
+            "started_at": "2026-11-09T10:20:00Z",
+            "finished_at": "2026-11-09T10:20:00Z",
+            "status": "SUCCESS",
+            "error_code": null,
+            "next_attempt_at": null
+        },
+        {
+            "attempt_id": "00000000-0000-4000-8000-000000000186",
+            "payment_id": "00000000-0000-4000-8000-000000000084",
+            "attempt_number": 1,
+            "started_at": "2026-11-09T12:30:00Z",
+            "finished_at": "2026-11-09T12:30:00Z",
+            "status": "SUCCESS",
+            "error_code": null,
+            "next_attempt_at": null
+        },
+        {
+            "attempt_id": "00000000-0000-4000-8000-000000000187",
+            "payment_id": "00000000-0000-4000-8000-000000000085",
+            "attempt_number": 1,
+            "started_at": "2026-11-09T12:30:00Z",
+            "finished_at": "2026-11-09T12:30:00Z",
+            "status": "SUCCESS",
+            "error_code": null,
+            "next_attempt_at": null
+        },
+        {
+            "attempt_id": "00000000-0000-4000-8000-000000000908",
+            "payment_id": "00000000-0000-4000-8000-000000000906",
+            "attempt_number": 1,
+            "started_at": "2026-11-09T12:30:00Z",
+            "finished_at": "2026-11-09T12:30:00Z",
+            "status": "SUCCESS",
+            "error_code": null,
+            "next_attempt_at": null
+        }
+    ],
+    "subscriptions": [
+        {
+            "subscription_id": "00000000-0000-4000-8000-000000000191",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "tenant_id": null,
+            "plan": {
+                "code": "DRIVER_MONTHLY",
+                "audience": "DRIVER",
+                "billing_period_months": 1,
+                "discount_percent": 10,
+                "price": 15
+            },
+            "start_at": "2026-11-09T12:30:00Z",
+            "end_at": null,
+            "status": "ACTIVE",
+            "payment_id": "00000000-0000-4000-8000-000000000084"
+        },
+        {
+            "subscription_id": "00000000-0000-4000-8000-000000000192",
+            "profile_id": null,
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "plan": {
+                "code": "TENANT_MONTHLY",
+                "audience": "PARKING_ADMIN",
+                "billing_period_months": 1,
+                "app_usage_price": 30,
+                "price_per_iot_device": 1,
+                "price": 78,
+                "parking_spot_count": 48,
+                "included_sensors": 48,
+                "licensed_spot_ids": [
+                    "00000000-0000-4000-8000-000000000041",
+                    "00000000-0000-4000-8000-000000000042",
+                    "00000000-0000-4000-8000-000000000043",
+                    "00000000-0000-4000-8000-000000000044",
+                    "00000000-0000-4000-8000-000000000047",
+                    "00000000-0000-4000-8000-000000000048",
+                    "00000000-0000-4000-8000-000000000049",
+                    "00000000-0000-4000-8000-000000000050",
+                    "00000000-0000-4000-8000-000000000051",
+                    "00000000-0000-4000-8000-000000000052",
+                    "00000000-0000-4000-8000-000000000053",
+                    "00000000-0000-4000-8000-000000000054",
+                    "00000000-0000-4000-8000-000000000500",
+                    "00000000-0000-4000-8000-000000000501",
+                    "00000000-0000-4000-8000-000000000502",
+                    "00000000-0000-4000-8000-000000000503",
+                    "00000000-0000-4000-8000-000000000504",
+                    "00000000-0000-4000-8000-000000000505",
+                    "00000000-0000-4000-8000-000000000506",
+                    "00000000-0000-4000-8000-000000000507",
+                    "00000000-0000-4000-8000-000000000508",
+                    "00000000-0000-4000-8000-000000000509",
+                    "00000000-0000-4000-8000-000000000510",
+                    "00000000-0000-4000-8000-000000000511",
+                    "00000000-0000-4000-8000-000000000512",
+                    "00000000-0000-4000-8000-000000000513",
+                    "00000000-0000-4000-8000-000000000514",
+                    "00000000-0000-4000-8000-000000000515",
+                    "00000000-0000-4000-8000-000000000516",
+                    "00000000-0000-4000-8000-000000000517",
+                    "00000000-0000-4000-8000-000000000524",
+                    "00000000-0000-4000-8000-000000000525",
+                    "00000000-0000-4000-8000-000000000526",
+                    "00000000-0000-4000-8000-000000000527",
+                    "00000000-0000-4000-8000-000000000528",
+                    "00000000-0000-4000-8000-000000000529",
+                    "00000000-0000-4000-8000-000000000530",
+                    "00000000-0000-4000-8000-000000000531",
+                    "00000000-0000-4000-8000-000000000532",
+                    "00000000-0000-4000-8000-000000000533",
+                    "00000000-0000-4000-8000-000000000534",
+                    "00000000-0000-4000-8000-000000000535",
+                    "00000000-0000-4000-8000-000000000536",
+                    "00000000-0000-4000-8000-000000000537",
+                    "00000000-0000-4000-8000-000000000538",
+                    "00000000-0000-4000-8000-000000000539",
+                    "00000000-0000-4000-8000-000000000540",
+                    "00000000-0000-4000-8000-000000000541"
+                ]
+            },
+            "start_at": "2026-11-09T12:30:00Z",
+            "end_at": null,
+            "status": "ACTIVE",
+            "payment_id": "00000000-0000-4000-8000-000000000085"
+        },
+        {
+            "subscription_id": "00000000-0000-4000-8000-000000000907",
+            "profile_id": null,
+            "tenant_id": "00000000-0000-4000-8000-000000000022",
+            "plan": {
+                "code": "TENANT_MONTHLY",
+                "audience": "PARKING_ADMIN",
+                "billing_period_months": 1,
+                "app_usage_price": 30,
+                "price_per_iot_device": 1,
+                "price": 36,
+                "parking_spot_count": 6,
+                "included_sensors": 6,
+                "licensed_spot_ids": [
+                    "00000000-0000-4000-8000-000000000045",
+                    "00000000-0000-4000-8000-000000000046",
+                    "00000000-0000-4000-8000-000000000055",
+                    "00000000-0000-4000-8000-000000000056",
+                    "00000000-0000-4000-8000-000000000057",
+                    "00000000-0000-4000-8000-000000000058"
+                ]
+            },
+            "start_at": "2026-11-09T12:30:00Z",
+            "end_at": null,
+            "status": "ACTIVE",
+            "payment_id": "00000000-0000-4000-8000-000000000906"
+        }
+    ],
+    "additional_charges": [
+        {
+            "charge_id": "00000000-0000-4000-8000-000000000201",
+            "reservation_id": "00000000-0000-4000-8000-000000000091",
+            "payment_id": null,
+            "amount": 5,
+            "reason": "OVERSTAY",
+            "evidence_ref": "demo://evidence/overstay-001",
+            "status": "PENDING",
+            "created_at": "2026-11-09T10:15:00Z"
+        },
+        {
+            "charge_id": "00000000-0000-4000-8000-000000000202",
+            "reservation_id": "00000000-0000-4000-8000-000000000092",
+            "payment_id": null,
+            "amount": 3,
+            "reason": "DAMAGE",
+            "evidence_ref": "demo://evidence/damage-002",
+            "status": "PENDING",
+            "created_at": "2026-11-09T12:10:00Z"
+        },
+        {
+            "charge_id": "00000000-0000-4000-8000-000000000203",
+            "reservation_id": "00000000-0000-4000-8000-000000000091",
+            "payment_id": "00000000-0000-4000-8000-000000000083",
+            "amount": 2,
+            "reason": "DAMAGE",
+            "evidence_ref": "demo://evidence/damage-001",
+            "status": "PAID",
+            "created_at": "2026-11-09T10:16:00Z"
+        }
+    ],
+    "outstanding_balances": [
+        {
+            "balance_id": "00000000-0000-4000-8000-000000000211",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "charge_id": "00000000-0000-4000-8000-000000000201",
+            "amount": 5,
+            "due_at": "2026-11-09T10:15:00Z",
+            "status": "OPEN",
+            "created_at": "2026-11-09T10:15:00Z",
+            "regularized_at": null
+        },
+        {
+            "balance_id": "00000000-0000-4000-8000-000000000212",
+            "profile_id": "00000000-0000-4000-8000-000000000012",
+            "charge_id": "00000000-0000-4000-8000-000000000202",
+            "amount": 3,
+            "due_at": "2026-11-09T12:10:00Z",
+            "status": "OPEN",
+            "created_at": "2026-11-09T12:10:00Z",
+            "regularized_at": null
+        }
+    ],
+    "refunds": [
+        {
+            "refund_id": "00000000-0000-4000-8000-000000000221",
+            "payment_id": "00000000-0000-4000-8000-000000000082",
+            "reservation_change_id": null,
+            "amount": 1,
+            "reason": "Billing adjustment",
+            "status": "COMPLETED",
+            "provider_operation_ref": "demo-refund-001",
+            "requested_at": "2026-11-09T12:20:00Z",
+            "completed_at": "2026-11-09T12:25:00Z"
+        }
+    ],
+    "billing_documents": [
+        {
+            "document_id": "00000000-0000-4000-8000-000000000231",
+            "payment_id": "00000000-0000-4000-8000-000000000081",
+            "document_type": "ELECTRONIC_RECEIPT",
+            "document_number": "00000001",
+            "series": "R001",
+            "legal_name": "Juan Paredes",
+            "tax_data": {
+                "document_type": "DNI",
+                "document_number": "00000000"
+            },
+            "issued_at": "2026-11-09T07:30:00Z",
+            "status": "ISSUED"
+        },
+        {
+            "document_id": "00000000-0000-4000-8000-000000000232",
+            "payment_id": "00000000-0000-4000-8000-000000000082",
+            "document_type": "ELECTRONIC_RECEIPT",
+            "document_number": "00000002",
+            "series": "R001",
+            "legal_name": "Juan Paredes",
+            "tax_data": {
+                "document_type": "DNI",
+                "document_number": "00000000"
+            },
+            "issued_at": "2026-11-09T07:40:00Z",
+            "status": "ISSUED"
+        },
+        {
+            "document_id": "00000000-0000-4000-8000-000000000233",
+            "payment_id": "00000000-0000-4000-8000-000000000083",
+            "document_type": "ELECTRONIC_RECEIPT",
+            "document_number": "00000003",
+            "series": "R001",
+            "legal_name": "Juan Paredes",
+            "tax_data": {
+                "document_type": "DNI",
+                "document_number": "00000000"
+            },
+            "issued_at": "2026-11-09T10:20:00Z",
+            "status": "ISSUED"
+        }
+    ],
+    "occupancy_sensors": [
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000241",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "spot_id": "00000000-0000-4000-8000-000000000041",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/1/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000242",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "spot_id": "00000000-0000-4000-8000-000000000042",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/2/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000243",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "spot_id": "00000000-0000-4000-8000-000000000043",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/3/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000244",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "spot_id": "00000000-0000-4000-8000-000000000044",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/4/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000245",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "spot_id": "00000000-0000-4000-8000-000000000047",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/5/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000246",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "spot_id": "00000000-0000-4000-8000-000000000048",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/6/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000247",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "spot_id": "00000000-0000-4000-8000-000000000049",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/7/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000248",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "spot_id": "00000000-0000-4000-8000-000000000050",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/8/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000249",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "spot_id": "00000000-0000-4000-8000-000000000051",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/9/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000250",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "spot_id": "00000000-0000-4000-8000-000000000052",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/10/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000251",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "spot_id": "00000000-0000-4000-8000-000000000053",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/11/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        },
+        {
+            "sensor_id": "00000000-0000-4000-8000-000000000252",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "spot_id": "00000000-0000-4000-8000-000000000054",
+            "protocol": "MQTT",
+            "status": "ACTIVE",
+            "last_seen_at": "2026-11-09T13:55:01Z",
+            "configuration": {
+                "topic": "demo/spotgo/sensors/12/occupancy"
+            },
+            "installed_at": "2026-11-09T13:00:00Z"
+        }
+    ],
+    "occupancy_readings": [
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000251",
+            "sensor_id": "00000000-0000-4000-8000-000000000241",
+            "spot_id": "00000000-0000-4000-8000-000000000041",
+            "occupancy_status": "OCCUPIED",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "05759cc0f6ed467d1241afd799aa52427e7777052bb1a34a23ff214f16fc121b"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000252",
+            "sensor_id": "00000000-0000-4000-8000-000000000242",
+            "spot_id": "00000000-0000-4000-8000-000000000042",
+            "occupancy_status": "AVAILABLE",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "9dd5527bffbdc58b50518a78f8eae62a38dd7b00fe68459929d6c45eddf4fd09"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000253",
+            "sensor_id": "00000000-0000-4000-8000-000000000243",
+            "spot_id": "00000000-0000-4000-8000-000000000043",
+            "occupancy_status": "OCCUPIED",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "818e9448e5179ba3efece7ef48a00693a5367d74637226ce61b965b1d2a6be3e"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000254",
+            "sensor_id": "00000000-0000-4000-8000-000000000244",
+            "spot_id": "00000000-0000-4000-8000-000000000044",
+            "occupancy_status": "AVAILABLE",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "bb3116d1e0111b75ce33e9c84459393692dc90994e08f855928150e2d5841c10"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000255",
+            "sensor_id": "00000000-0000-4000-8000-000000000245",
+            "spot_id": "00000000-0000-4000-8000-000000000047",
+            "occupancy_status": "AVAILABLE",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "be7ed648fe0b2505aaa6b2b7499b97d610a5650ffd2cd0e91c48e320cec8ff9c"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000256",
+            "sensor_id": "00000000-0000-4000-8000-000000000246",
+            "spot_id": "00000000-0000-4000-8000-000000000048",
+            "occupancy_status": "AVAILABLE",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "b792dad7c4a90964a2a7c591352bdfa2e7ba52c8fdfe50f69522658b8a7363a0"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000257",
+            "sensor_id": "00000000-0000-4000-8000-000000000247",
+            "spot_id": "00000000-0000-4000-8000-000000000049",
+            "occupancy_status": "OCCUPIED",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "6ac6dfc09da5b34d7850f6bbfe0c03035b33688c7be9936585a26da0b7b5d15b"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000258",
+            "sensor_id": "00000000-0000-4000-8000-000000000248",
+            "spot_id": "00000000-0000-4000-8000-000000000050",
+            "occupancy_status": "AVAILABLE",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "34bab8d39480c888334f3438831c8183b3d32a77cd981e20e98fbbabcb9a09a2"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000259",
+            "sensor_id": "00000000-0000-4000-8000-000000000249",
+            "spot_id": "00000000-0000-4000-8000-000000000051",
+            "occupancy_status": "AVAILABLE",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "6737f9ca4d249581b206788b8d45cdd4ef2fd5e00d6159da258efa14b36d69e6"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000260",
+            "sensor_id": "00000000-0000-4000-8000-000000000250",
+            "spot_id": "00000000-0000-4000-8000-000000000052",
+            "occupancy_status": "AVAILABLE",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "85111f7a03cf7b825a51beb30dac307a0d9b8b8094ffda2fa35adb451fa43336"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000261",
+            "sensor_id": "00000000-0000-4000-8000-000000000251",
+            "spot_id": "00000000-0000-4000-8000-000000000053",
+            "occupancy_status": "OCCUPIED",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "a20624c276ed6fcb910e3b3face0d01ce0d3da7efd6034d2155cca800e6a88de"
+        },
+        {
+            "reading_id": "00000000-0000-4000-8000-000000000262",
+            "sensor_id": "00000000-0000-4000-8000-000000000252",
+            "spot_id": "00000000-0000-4000-8000-000000000054",
+            "occupancy_status": "AVAILABLE",
+            "occurred_at": "2026-11-09T13:55:00Z",
+            "received_at": "2026-11-09T13:55:01Z",
+            "quality": 99,
+            "payload_hash": "702bcca130170fc303b6105cfdf840f5b25c218bec99dac5de15aadcfa282720"
+        }
+    ],
+    "sensor_health_events": [],
+    "occupancy_conflicts": [],
+    "occupancy_alerts": [],
+    "capacity_alerts": [],
+    "capacity_snapshots": [
+        {
+            "snapshot_id": "00000000-0000-4000-8000-000000000291",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "occupied_count": 1,
+            "total_count": 2,
+            "percentage": 50,
+            "observed_at": "2026-11-09T13:55:01Z"
+        },
+        {
+            "snapshot_id": "00000000-0000-4000-8000-000000000292",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000032",
+            "occupied_count": 1,
+            "total_count": 2,
+            "percentage": 50,
+            "observed_at": "2026-11-09T13:55:01Z"
+        },
+        {
+            "snapshot_id": "00000000-0000-4000-8000-000000000293",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": null,
+            "occupied_count": 2,
+            "total_count": 4,
+            "percentage": 50,
+            "observed_at": "2026-11-09T13:55:01Z"
+        }
+    ],
+    "occupancy_reports": [
+        {
+            "report_id": "00000000-0000-4000-8000-000000000301",
+            "tenant_id": "00000000-0000-4000-8000-000000000021",
+            "zone_id": "00000000-0000-4000-8000-000000000031",
+            "interval_start": "2026-11-09T13:00:00Z",
+            "interval_end": "2026-11-09T15:00:00Z",
+            "totals": {
+                "peak_occupancy_percentage": 50,
+                "average_sample_occupancy_percentage": 50,
+                "snapshots_count": 1,
+                "alerts_count": 2
+            },
+            "generated_at": "2026-11-09T15:05:00Z",
+            "status": "GENERATED"
+        }
+    ]
 }

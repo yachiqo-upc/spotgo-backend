@@ -4,6 +4,7 @@ import com.yachiqo.spotgo.billing.application.BillingAccess;
 import com.yachiqo.spotgo.billing.application.BillingService;
 import com.yachiqo.spotgo.iam.infrastructure.security.SpotgoUserPrincipal;
 import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.TenantRepository;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,6 +28,8 @@ public class BusinessBillingController {
     }
 
     @GetMapping
+    @Operation(summary = "Read business billing details",
+            description = "Returns billing details and the registered RUC for the administrator's tenant.")
     public Object get(@AuthenticationPrincipal SpotgoUserPrincipal actor) {
         access.tenant(actor, actor.getTenantId());
         var tenant = tenants.findById(actor.getTenantId())
@@ -35,6 +38,8 @@ public class BusinessBillingController {
     }
 
     @PutMapping
+    @Operation(summary = "Update business billing details",
+            description = "Updates the legal name, billing email and address of the administrator's tenant. Only a Super Admin can change the registered RUC.")
     @Transactional
     public Map<String, Object> save(@AuthenticationPrincipal SpotgoUserPrincipal actor,
                                     @Valid @RequestBody Details details) {

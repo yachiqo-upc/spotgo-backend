@@ -46,9 +46,9 @@ class DbSeederTest {
     @Test void loadsOnlyCompatibleTablesWithWorkingDemoPasswordsAndUuidRelationships() throws Exception {
         currentSchema();
         seeder.run();
-        assertEquals(3, count("accounts"));
-        assertEquals(3, count("credentials"));
-        assertEquals(3, count("role_assignments"));
+        assertEquals(4, count("accounts"));
+        assertEquals(4, count("credentials"));
+        assertEquals(4, count("role_assignments"));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM role_assignments WHERE role_type='SUPER_ADMIN'", Integer.class));
         assertEquals(1, count("sessions"));
         assertEquals(2, count("audit_entries"));
@@ -56,7 +56,7 @@ class DbSeederTest {
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM tenants WHERE name='Miraflores Parking'", Integer.class));
         assertEquals("20000000001", jdbc.queryForObject("SELECT ruc FROM tenants WHERE name='Parking Sol'", String.class));
         assertEquals("20000000019", jdbc.queryForObject("SELECT ruc FROM tenants WHERE name='Miraflores Parking'", String.class));
-        assertEquals(3, count("profiles"));
+        assertEquals(4, count("profiles"));
         assertEquals(3, count("vehicles"));
         assertEquals(2, count("driver_classifications"));
         assertEquals(0, count("reservations"));
@@ -109,7 +109,7 @@ class DbSeederTest {
         seeder.run();
         jdbc.update("UPDATE profiles SET first_name='Edited' WHERE first_name='Juan'");
         seeder.run();
-        assertEquals(3, count("profiles"));
+        assertEquals(4, count("profiles"));
         assertEquals(3, count("vehicles"));
         assertEquals(2, count("driver_classifications"));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM profiles WHERE first_name='Edited'", Integer.class));

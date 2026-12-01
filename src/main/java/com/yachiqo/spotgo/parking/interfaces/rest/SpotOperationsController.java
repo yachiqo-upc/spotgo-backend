@@ -21,6 +21,7 @@ import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.Re
 import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.ReservationChangeRepository;
 import com.yachiqo.spotgo.parking.domain.model.valueobjects.ReservationChangeStatus;
 import jakarta.persistence.*;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
@@ -100,6 +101,8 @@ public class SpotOperationsController {
                              Instant sourceAlertAcknowledgedAt) {}
 
     @GetMapping("/staff")
+    @Operation(summary = "List parking staff",
+            description = "Returns staff in the administrator's assigned tenant.")
     @Transactional(readOnly=true)
     public List<StaffView> staff(@AuthenticationPrincipal SpotgoUserPrincipal actor) {
         parking.admin(actor, actor.getTenantId());
@@ -108,6 +111,8 @@ public class SpotOperationsController {
     }
 
     @PostMapping("/staff")
+    @Operation(summary = "Register a staff member",
+            description = "Registers a staff member in the administrator's tenant.")
     @ResponseStatus(HttpStatus.CREATED)
     public StaffView addStaff(@AuthenticationPrincipal SpotgoUserPrincipal actor, @Valid @RequestBody StaffBody body) {
         parking.admin(actor, actor.getTenantId());
@@ -123,6 +128,8 @@ public class SpotOperationsController {
     }
 
     @PutMapping("/staff/{id}")
+    @Operation(summary = "Update a staff member",
+            description = "Updates the name and operational role of an existing staff member.")
     public StaffView editStaff(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID id,
                               @Valid @RequestBody StaffBody body) {
         var worker = db.find(ParkingStaffMember.class, id, LockModeType.PESSIMISTIC_WRITE);
@@ -137,6 +144,8 @@ public class SpotOperationsController {
     }
 
     @GetMapping("/staff-assignments")
+    @Operation(summary = "List staff assignments",
+            description = "Returns staff assignments for parking spots in the administrator's tenant.")
     @Transactional(readOnly=true)
     public List<AssignmentView> assignments(@AuthenticationPrincipal SpotgoUserPrincipal actor) {
         parking.admin(actor, actor.getTenantId());
@@ -147,6 +156,8 @@ public class SpotOperationsController {
     }
 
     @PostMapping("/staff-assignments")
+    @Operation(summary = "Assign staff to a parking spot",
+            description = "Creates an assignment with the requested staff member, spot and schedule.")
     @ResponseStatus(HttpStatus.CREATED)
     public AssignmentView assignStaff(@AuthenticationPrincipal SpotgoUserPrincipal actor,
                                       @Valid @RequestBody AssignmentBody body) {
@@ -154,6 +165,8 @@ public class SpotOperationsController {
     }
 
     @PutMapping("/staff-assignments/{id}")
+    @Operation(summary = "Update a staff assignment",
+            description = "Changes the staff member, spot or schedule of an existing assignment.")
     public AssignmentView updateAssignment(@AuthenticationPrincipal SpotgoUserPrincipal actor,
                                            @PathVariable UUID id, @Valid @RequestBody AssignmentBody body) {
         return saveAssignment(actor, id, body);
@@ -205,6 +218,8 @@ public class SpotOperationsController {
     }
 
     @DeleteMapping("/staff-assignments/{id}")
+    @Operation(summary = "Remove a staff assignment",
+            description = "Removes the specified assignment from the administrator's tenant.")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeAssignment(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID id) {
         var assignment = db.find(ParkingStaffSpotAssignment.class, id, LockModeType.PESSIMISTIC_WRITE);
@@ -227,6 +242,8 @@ public class SpotOperationsController {
     }
 
     @GetMapping("/reports")
+    @Operation(summary = "List parking spot reports",
+            description = "Returns parking spot reports for the administrator's tenant.")
     @Transactional(readOnly=true)
     public List<ReportView> reports(@AuthenticationPrincipal SpotgoUserPrincipal actor) {
         parking.admin(actor, actor.getTenantId());
@@ -235,6 +252,8 @@ public class SpotOperationsController {
     }
 
     @PostMapping("/driver-reports")
+    @Operation(summary = "Report a parking incident as a Driver",
+            description = "Creates an incident report for a parking spot associated with the Driver's reservation.")
     @PreAuthorize("hasRole('DRIVER')")
     @ResponseStatus(HttpStatus.CREATED)
     public ReportView driverReport(@AuthenticationPrincipal SpotgoUserPrincipal actor,
@@ -261,6 +280,8 @@ public class SpotOperationsController {
     }
 
     @PostMapping("/reports")
+    @Operation(summary = "Register a parking spot report",
+            description = "Records an issue for a spot in the administrator's tenant.")
     @ResponseStatus(HttpStatus.CREATED)
     public ReportView report(@AuthenticationPrincipal SpotgoUserPrincipal actor, @Valid @RequestBody ReportBody body) {
         var spot = parking.spot(body.spotId());
@@ -292,6 +313,8 @@ public class SpotOperationsController {
     }
 
     @PostMapping("/reports/{id}/maintenance")
+    @Operation(summary = "Start maintenance for a report",
+            description = "Assigns a staff member and starts maintenance for the spot associated with the report.")
     public ReportView startMaintenance(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID id,
                                        @Valid @RequestBody MaintenanceBody body) {
         var report = authorizedReport(actor, id);
@@ -327,6 +350,8 @@ public class SpotOperationsController {
     }
 
     @PostMapping("/occupancy-alerts/{id}/maintenance")
+    @Operation(summary = "Start maintenance from an occupancy alert",
+            description = "Starts maintenance for the spot associated with the selected occupancy alert.")
     public ReportView startAlertMaintenance(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID id,
                                             @Valid @RequestBody MaintenanceBody body) {
         var alert = db.find(OccupancyAlert.class, id);
@@ -361,6 +386,8 @@ public class SpotOperationsController {
     }
 
     @PostMapping("/reports/{id}/acknowledge")
+    @Operation(summary = "Acknowledge a parking spot report",
+            description = "Records that the administrator has reviewed the reported issue.")
     public ReportView acknowledge(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID id) {
         var report = authorizedReport(actor, id);
         if (report.closedAt==null && report.acknowledgedAt==null) report.acknowledgedAt = clock.instant();
@@ -368,6 +395,8 @@ public class SpotOperationsController {
     }
 
     @PostMapping("/reports/{id}/close")
+    @Operation(summary = "Close a parking spot report",
+            description = "Closes the selected report with the resolution recorded by the administrator.")
     public ReportView close(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID id,
                             @Valid @RequestBody ResolutionBody body) {
         var report = authorizedReport(actor, id);
