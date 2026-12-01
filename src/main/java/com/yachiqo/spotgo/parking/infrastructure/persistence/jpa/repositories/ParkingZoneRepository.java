@@ -5,5 +5,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import java.util.*;
 import java.time.Instant;
-public interface ParkingZoneRepository extends JpaRepository<ParkingZone,UUID> { @Query("select z from ParkingZone z where z.tenant.id=:id") List<ParkingZone> byTenant(@Param("id") UUID id);
-@Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select z from ParkingZone z where z.id=:id") Optional<ParkingZone> lock(@Param("id") UUID id); }
+public interface ParkingZoneRepository extends JpaRepository<ParkingZone,UUID> {
+ @Query("select z from ParkingZone z where z.tenant.id=:id and z.archivedAt is null") List<ParkingZone> byTenant(@Param("id") UUID id);
+ @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select z from ParkingZone z where z.id=:id and z.archivedAt is null") Optional<ParkingZone> lock(@Param("id") UUID id);
+}

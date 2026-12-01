@@ -50,6 +50,8 @@ class ParkingInfrastructureTest {
  @Autowired DigitalParkingMapRepository maps;
  @Autowired ReservationLifecycleService lifecycle;
  @Autowired JdbcTemplate jdbc;
+ @Autowired com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.TenantRepository tenantRepository;
+ @Autowired com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.BillingRucMigration rucMigration;
  @Autowired com.yachiqo.spotgo.billing.application.BillingService billing;
  @LocalServerPort int port;
  @MockitoBean Clock clock;
@@ -72,7 +74,7 @@ class ParkingInfrastructureTest {
   jdbc.update("DELETE FROM parking_staff_spot_assignments");
   jdbc.update("DELETE FROM parking_spot_reports");
   jdbc.update("DELETE FROM parking_staff");
-  now.set(Instant.parse("2030-01-01T10:00:00Z"));when(clock.instant()).thenAnswer(i->now.get());when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+  now.set(Instant.parse("2030-01-01T10:00:00Z"));doAnswer(i->now.get()).when(clock).instant();doReturn(ZoneOffset.UTC).when(clock).getZone();
 
   for(String table:List.of("favorite_tenants","capacity_alerts","occupancy_alerts","occupancy_reports","capacity_snapshots","occupancy_conflicts","sensor_health_events","occupancy_readings","occupancy_sensors","billing_documents", "refunds","reservation_changes", "outstanding_balances", "additional_charges", "subscriptions", "payment_attempts", "parking_sessions","guest_parking_sessions","reservations","digital_parking_maps","floor_plans","parking_spots","parking_zones",
    "driver_classifications","digital_payments","audit_entries","sessions","credentials","role_assignments","passwordResetCodes","tenants","payment_tokens","vehicles","profiles","accounts")) jdbc.update("DELETE FROM "+table);
@@ -454,13 +456,33 @@ class ParkingInfrastructureTest {
   assertEquals(EnumSet.allOf(DriverProfileType.class),zone.getAllowedProfileTypes());
   assertNotNull(reserve());
  }
- @Test void parkingZoneHttpPersistsAndReturnsAllowedProfileTypes() throws Exception {
+ @Test void zoneRequiresInfrastructureAndUpdateStillSupportsAllowedProfileTypes() throws Exception {
   var requestBody=Map.of("name","Taxi only","location",Map.of("reference","East"),"colorCode","#112233","allowedProfileTypes",List.of("TAXI"));
   var created=request("POST","/api/v1/parking-zones?tenantId="+tenant.getId(),requestBody,adminAuth.accessToken());
-  assertEquals(201,created.statusCode());
-  var jsonZone=json.readTree(created.body());assertEquals(List.of("TAXI"),json.convertValue(jsonZone.path("allowedProfileTypes"),List.class));
+  assertEquals(409,created.statusCode());
+  var update=new HashMap<>(requestBody);
+  update.put("status","ACTIVE");
+  var updated=request("PUT","/api/v1/parking-zones/"+zone.getId(),update,adminAuth.accessToken());
+  assertEquals(200,updated.statusCode(),updated.body());
+  var jsonZone=json.readTree(updated.body());assertEquals(List.of("TAXI"),json.convertValue(jsonZone.path("allowedProfileTypes"),List.class));
   var id=UUID.fromString(jsonZone.path("zoneId").asText());
   assertEquals(403,request("GET","/api/v1/parking-spots/availability?zoneId="+id+"&startAt="+now.get().plusSeconds(60)+"&endAt="+now.get().plusSeconds(3600),null,driverAuth.accessToken()).statusCode());
+ }
+ @Test void deletesOnlyAvailableZonesAndKeepsTheirDatabaseHistory() throws Exception {
+  var path="/api/v1/parking-zones/"+zone.getId();
+  assertEquals(403,request("DELETE",path,null,driverAuth.accessToken()).statusCode());
+  doReturn("OCCUPIED").when(occupancy).physicalOccupancy(spot.getId());
+  assertEquals(409,request("DELETE",path,null,adminAuth.accessToken()).statusCode());
+  doReturn("AVAILABLE").when(occupancy).physicalOccupancy(spot.getId());
+  doReturn("AVAILABLE").when(occupancy).physicalOccupancy(second.getId());
+  var reservation=reserve();
+  assertEquals(409,request("DELETE",path,null,adminAuth.accessToken()).statusCode());
+  jdbc.update("UPDATE reservations SET status='CANCELLED' WHERE reservation_id=?",reservation.getId());
+  assertEquals(204,request("DELETE",path,null,adminAuth.accessToken()).statusCode());
+  assertTrue(queries.zones(admin,tenant.getId()).isEmpty());
+  assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM parking_zones WHERE zone_id=? AND archived_at IS NOT NULL",
+      Integer.class,zone.getId()));
+  assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM reservations WHERE reservation_id=?",Integer.class,reservation.getId()));
  }
  @Test void swaggerAndHttpActuallyEnforceRoles() throws Exception {
   assertEquals(401,request("GET","/api/v1/reservations",null,null).statusCode());
@@ -517,6 +539,13 @@ class ParkingInfrastructureTest {
   assertTrue(auditEntries.findValuesAsText("action").contains("parking.employee.spot_assigned"));
   assertTrue(auditEntries.findValuesAsText("spot_code").contains(spot.getCode()));
   assertEquals(409,request("POST",base+"/staff-assignments",body,adminAuth.accessToken()).statusCode());
+  var updated=request("PUT",base+"/staff-assignments/"+saved.path("id").asText(),
+      Map.of("spotId",spot.getId(),"workerId",workerId,"days",List.of(day),"startMinute",300,"endMinute",350),
+      adminAuth.accessToken());
+  assertEquals(200,updated.statusCode(),updated.body());
+  var edited=json.readTree(updated.body());
+  assertEquals(saved.path("id"),edited.path("id"));
+  assertEquals(350,edited.path("endMinute").asInt());
   var earlier=now.get().plusSeconds(60);
   var condition=queries.availability(driver,zone.getId(),earlier,earlier.plusSeconds(900)).stream()
       .filter(item->item.spotId().equals(spot.getId())).findFirst().orElseThrow();
@@ -526,6 +555,44 @@ class ParkingInfrastructureTest {
   assertNotNull(commands.reserve(driver,spot.getId(),vehicle.getId(),later,later.plusSeconds(1800)).getId());
   assertEquals(204,request("DELETE",base+"/staff-assignments/"+saved.path("id").asText(),null,adminAuth.accessToken()).statusCode());
   assertNotNull(commands.reserve(driver,spot.getId(),vehicle.getId(),earlier,earlier.plusSeconds(900)).getId());
+ }
+
+ @Test void rucIsRegisteredBySuperAdminAndProtectedInBilling() throws Exception {
+  var tenantBody=Map.of("name","RUC Example","address","Lima","coordinates",Map.of("latitude",0,"longitude",0),
+      "contactData",Map.of("email","contact@example.com"),"rules",rules(),"ruc","20000000001");
+  assertEquals(403,request("POST","/api/v1/tenants",tenantBody,adminAuth.accessToken()).statusCode());
+  var created=request("POST","/api/v1/tenants",tenantBody,superAuth.accessToken());
+  assertEquals(201,created.statusCode(),created.body());
+  var createdId=UUID.fromString(json.readTree(created.body()).path("tenantId").asText());
+  assertEquals("20000000001",jdbc.queryForObject("select ruc from tenants where tenant_id=?",String.class,createdId));
+
+  jdbc.update("update tenants set ruc=? where tenant_id=?","20000000001",tenant.getId());
+  var path="/api/v1/business-billing";
+  var details=Map.<String,Object>of("legalName","Empresa Demo","email","billing@example.com",
+      "address","Lima","district","Lima","city","Lima");
+  var updated=request("PUT",path,details,adminAuth.accessToken());
+  assertEquals(200,updated.statusCode(),updated.body());
+  assertEquals("20000000001",json.readTree(updated.body()).path("ruc").asText());
+  var changed=new HashMap<>(details);
+  changed.put("ruc","20000000002");
+  assertEquals(403,request("PUT",path,changed,adminAuth.accessToken()).statusCode());
+  var saved=request("GET",path,null,adminAuth.accessToken());
+  assertEquals(200,saved.statusCode(),saved.body());
+  assertEquals("20000000001",json.readTree(saved.body()).path("ruc").asText());
+ }
+
+ @Test void legacyBillingRucMovesToItsColumnWithoutLosingOtherDetails() {
+  var legacy=tenantRepository.findById(tenant.getId()).orElseThrow();
+  legacy.setBillingDetails(Map.of("ruc","20000000001","email","billing@example.com"));
+  tenantRepository.saveAndFlush(legacy);
+
+  rucMigration.run(null);
+  rucMigration.run(null);
+
+  var migrated=tenantRepository.findById(tenant.getId()).orElseThrow();
+  assertEquals("20000000001",migrated.getRuc());
+  assertEquals(Map.of("email","billing@example.com"),migrated.getContactData().get("billing_details"));
+  assertEquals(Map.of("ruc","20000000001","email","billing@example.com"),migrated.billingDetails());
  }
 
  @Test void auditCapturesDriverReservationAndPersonalLanguageChange() throws Exception {
@@ -548,6 +615,26 @@ class ParkingInfrastructureTest {
   assertEquals(200,updatedHistory.statusCode(),updatedHistory.body());
   assertTrue(updatedHistory.body().contains("app.language.changed"));
   assertTrue(updatedHistory.body().contains("es-419"));
+ }
+
+ @Test void parkingAdminsShareFacilityContactDetails() throws Exception {
+  var contacts=Map.of("email","info@example.test","phone","900000022",
+      "web","https://parking.example.test","billing_details",Map.of("email","private@example.test"));
+  var path="/api/v1/tenants/"+tenant.getId();
+  var saved=request("PUT",path,Map.of("name","Parking Demo","address","Lima",
+      "coordinates",Map.of("latitude",-12,"longitude",-77),"contactData",contacts,
+      "rules",rules(),"status","ACTIVE"),adminAuth.accessToken());
+  assertEquals(200,saved.statusCode(),saved.body());
+  var role=roles.findByAccountId(otherAuth.accountId()).orElseThrow();
+  role.assign(UserRole.PARKING_ADMIN,tenant.getId(),Instant.EPOCH,null,AssignmentStatus.ACTIVE);
+  roles.saveAndFlush(role);
+  var secondAdmin=request("GET",path,null,otherAuth.accessToken());
+  assertEquals(200,secondAdmin.statusCode(),secondAdmin.body());
+  var firstContact=json.readTree(saved.body()).path("contactData");
+  assertEquals(firstContact,json.readTree(secondAdmin.body()).path("contactData"));
+  assertEquals(3,firstContact.size());
+  assertEquals("https://parking.example.test",firstContact.path("website").asText());
+  assertEquals("info@example.test",firstContact.path("email").asText());
  }
 
  @Test void tenantConfigurationControlsTheHoursForAllItsSpots() throws Exception {

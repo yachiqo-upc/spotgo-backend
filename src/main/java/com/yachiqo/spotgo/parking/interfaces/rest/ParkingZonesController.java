@@ -31,10 +31,16 @@ public class ParkingZonesController {
 
  @GetMapping @Operation(summary="List accessible zones for a tenant", description = "Returns zones for the requested tenant. DRIVER sees only zones allowing the driver's tenant-specific profile type (PRIVATE when no explicit classification exists); PARKING_ADMIN is limited to the assigned tenant; SUPER_ADMIN can inspect any tenant.")
  public List<ZoneView> list(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID tenantId){return queries.zones(actor,tenantId).stream().map(ZoneView::of).toList();}
- @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="Create a parking zone in my tenant", description = "Creates a zone for the authenticated parking administrator's tenant. allowedProfileTypes controls which driver classifications may access the zone; omit it to allow TAXI, EMPLOYEE, and PRIVATE.")
- @ApiResponse(responseCode="201",description="Parking zone created.")
+ @PostMapping @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="Reject zone creation without a floor plan")
  public ZoneView create(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID tenantId,@Valid @RequestBody ZoneBody body) {
-  return ZoneView.of(commands.createZone(actor,tenantId,body.name(),body.location(),body.colorCode(),body.allowedProfileTypes()));
+  commands.admin(actor,tenantId);
+  throw ParkingCommandServiceImpl.conflict("Publish a floor plan with detected spots to create a zone.");
+ }
+
+ @DeleteMapping("/{zoneId}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasRole('PARKING_ADMIN')")
+ @Operation(summary="Archive an available parking zone")
+ public void delete(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID zoneId) {
+  commands.archiveZone(actor,zoneId);
  }
  @PutMapping("/{zoneId}") @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="Update a parking zone in my tenant", description = "Updates the specified zone after verifying tenant ownership. Include allowedProfileTypes to replace the permitted driver classifications; omit it to keep the current list.")
  public ZoneView update(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID zoneId,@Valid @RequestBody ZoneBody body) {

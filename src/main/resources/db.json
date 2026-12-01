@@ -55,10 +55,12 @@
                     {
                         "tenant_id":  "00000000-0000-4000-8000-000000000021",
                         "name":  "Parking Sol",
+                        "ruc":  "20000000001",
                         "status":  "ACTIVE",
                         "contact_data":  {
-                                             "email":  "ana.admin@example.com",
-                                             "phone":  "900000001"
+                                             "email":  "contacto.parking-sol@example.test",
+                                             "phone":  "900000001",
+                                             "website":  "https://parking-sol.example.test"
                                          },
                         "coordinates":  {
                                             "latitude":  -12.0464,
@@ -86,10 +88,12 @@
                     {
                         "tenant_id": "00000000-0000-4000-8000-000000000022",
                         "name": "Miraflores Parking",
+                        "ruc": "20000000019",
                         "status": "ACTIVE",
                         "contact_data": {
                             "email": "demo.miraflores@example.test",
-                            "phone": "900000022"
+                            "phone": "900000022",
+                            "website": "https://miraflores-parking.example.test"
                         },
                         "coordinates": {
                             "latitude": -12.1211,

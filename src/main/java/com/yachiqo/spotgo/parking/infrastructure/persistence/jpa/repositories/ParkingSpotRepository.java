@@ -13,6 +13,12 @@ public interface ParkingSpotRepository extends JpaRepository<ParkingSpot,UUID> {
 boolean hasOpenOperatorProblem(@Param("id") UUID id);
 @Query("select distinct r.spot.id from ParkingSpotReport r where r.spot.zone.id=:zone and r.kind=PROBLEM and r.reservation is null and r.closedAt is null")
 Set<UUID> spotsWithOpenOperatorProblems(@Param("zone") UUID zone);
+@Query("select (count(r) > 0) from ParkingSpotReport r where r.spot.zone.id=:zone and r.closedAt is null")
+boolean zoneHasOpenReports(@Param("zone") UUID zone);
+@Query("select (count(a) > 0) from OccupancyAlert a where a.spot.zone.id=:zone and a.closedAt is null")
+boolean zoneHasOpenOccupancyAlerts(@Param("zone") UUID zone);
+@Query("select (count(a) > 0) from CapacityAlert a where a.zone.id=:zone and a.resolvedAt is null")
+boolean zoneHasOpenCapacityAlerts(@Param("zone") UUID zone);
 @Query("select new com.yachiqo.spotgo.parking.application.EmployeeSchedule(a.spot.id,a.weekdays,a.startMinute,a.endMinute) from ParkingStaffSpotAssignment a where a.spot.id=:spot")
 List<EmployeeSchedule> employeeSchedules(@Param("spot") UUID spot);
 @Query("select new com.yachiqo.spotgo.parking.application.EmployeeSchedule(a.spot.id,a.weekdays,a.startMinute,a.endMinute) from ParkingStaffSpotAssignment a where a.spot.zone.id=:zone")

@@ -24,9 +24,9 @@ public class TenantOnboardingService {
     @Transactional
     public Result onboard(SpotgoUserPrincipal actor, String tenantName, String address,
                           Map<String, Object> coordinates, Map<String, Object> contactData,
-                          Map<String, Object> rules, String adminEmail, String firstName,
+                          Map<String, Object> rules, String ruc, String adminEmail, String firstName,
                           String lastName, String phone, String source) {
-        Tenant tenant = parking.createTenant(actor, tenantName, address, coordinates, contactData, rules);
+        Tenant tenant = parking.createTenant(actor, tenantName, address, coordinates, contactData, rules, ruc);
         var admin = accounts.provisionParkingAdmin(actor, tenant.getId(), adminEmail, firstName, lastName, phone, source);
         return new Result(tenant, admin);
     }

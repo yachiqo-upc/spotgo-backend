@@ -110,6 +110,7 @@ public class MonitoringService {
   var s=lockSensor(actor,id);if(s.getStatus()!=SensorStatus.ACTIVE)throw conflict("Sensor is inactive.");return receive(s,status,occurred,quality,clock.instant(),captureCapacity);
  }
  private OccupancyReading receive(OccupancySensor sensor,OccupancyStatus status,Instant occurred,BigDecimal quality,Instant received,boolean captureCapacity){
+  if(sensor.getZone().getArchivedAt()!=null)throw conflict("The parking zone was deleted.");
   validateReadingTime(occurred,received);if(occurred.isBefore(sensor.getInstalledAt()))throw new IllegalArgumentException("Reading occurred before installation.");
   if(status==null||quality==null||quality.signum()<0||quality.compareTo(BigDecimal.valueOf(100))>0||quality.scale()>2)throw new IllegalArgumentException("A status and quality from 0 to 100 with at most two decimal places are required.");
   String hash;

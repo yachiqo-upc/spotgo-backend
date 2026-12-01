@@ -6,6 +6,7 @@ import org.hibernate.type.SqlTypes;
 import com.yachiqo.spotgo.parking.domain.model.valueobjects.*;
 import com.yachiqo.spotgo.billing.domain.model.aggregates.PaymentToken;
 import java.time.Instant;
+import java.net.URI;
 import java.util.*;
 import java.math.BigDecimal;
 import static com.yachiqo.spotgo.parking.domain.model.valueobjects.ParkingValues.*;
@@ -16,6 +17,7 @@ public class Tenant {
  @Id @GeneratedValue(strategy=GenerationType.UUID) @Column(name="tenant_id", nullable=false, updatable=false) private UUID id;
 
  @Column(nullable=false) private String name;
+ @Column(name="ruc", length=11) private String ruc;
  @Enumerated(EnumType.STRING) @Column(nullable=false) private TenantStatus status;
   @JdbcTypeCode(SqlTypes.JSON) @Column(name="coordinates",columnDefinition="jsonb",nullable=false) private Map<String,Object> coordinates;
 
@@ -36,11 +38,22 @@ public class Tenant {
 
  protected Tenant() {}
  public Tenant(String name,String address,Map<String,Object> coordinates,Map<String,Object> contactData,Map<String,Object> rules) {
+  this(name,address,coordinates,contactData,rules,null);
+ }
+ public Tenant(String name,String address,Map<String,Object> coordinates,Map<String,Object> contactData,Map<String,Object> rules,String ruc) {
   update(name,address,coordinates,contactData,rules,TenantStatus.ACTIVE);
+  if (ruc != null && !ruc.matches("[0-9]{11}")) throw new IllegalArgumentException("RUC must contain 11 digits.");
+  this.ruc = ruc;
  }
  public void update(String name,String address,Map<String,Object> coordinates,Map<String,Object> contactData,Map<String,Object> rules,TenantStatus status) {
-  var updatedContactData = new LinkedHashMap<>(object(contactData));
-  updatedContactData.remove(BILLING_DETAILS);
+  var updatedContactData = contactDetails(object(contactData));
+  if (updatedContactData.containsKey("website")) {
+   var website = URI.create((String) updatedContactData.get("website"));
+   if (website.getHost() == null || website.getUserInfo() != null
+       || !("https".equalsIgnoreCase(website.getScheme()) || "http".equalsIgnoreCase(website.getScheme()))) {
+    throw new IllegalArgumentException("Website must be an HTTP or HTTPS URL.");
+   }
+  }
   if (this.contactData != null && this.contactData.containsKey(BILLING_DETAILS)) {
    updatedContactData.put(BILLING_DETAILS, this.contactData.get(BILLING_DETAILS));
   }
@@ -55,14 +68,41 @@ public class Tenant {
   contactData = updatedContactData;
  }
 
- public Object billingDetails() {
-  return contactData.getOrDefault(BILLING_DETAILS, Map.of());
+ public Map<String, Object> billingDetails() {
+  var details = storedBillingDetails();
+  details.remove("ruc");
+  if (ruc != null) details.put("ruc", ruc);
+  return details;
+ }
+
+ public void migrateLegacyBillingRuc() {
+  var details = storedBillingDetails();
+  if (!(details.get("ruc") instanceof String legacy) || !legacy.matches("[0-9]{11}")) return;
+  if (ruc == null) ruc = legacy;
+  details.remove("ruc");
+  setBillingDetails(details);
+ }
+
+ private Map<String, Object> storedBillingDetails() {
+  var result = new LinkedHashMap<String, Object>();
+  if (contactData.get(BILLING_DETAILS) instanceof Map<?, ?> details) {
+   details.forEach((key, value) -> { if (key instanceof String name && value != null) result.put(name, value); });
+  }
+  return result;
  }
 
  public Map<String, Object> publicContactData() {
-  var publicData = new LinkedHashMap<>(contactData);
-  publicData.remove(BILLING_DETAILS);
-  return publicData;
+  return contactDetails(contactData);
+ }
+
+ private static Map<String, Object> contactDetails(Map<String, Object> source) {
+  var details = new LinkedHashMap<String, Object>();
+  for (var key : List.of("email", "phone", "website")) {
+   var item = source.get(key);
+   if (item == null && key.equals("website")) item = source.get("web");
+   if (item instanceof String value && !value.isBlank()) details.put(key, value.strip());
+  }
+  return details;
  }
 
 }

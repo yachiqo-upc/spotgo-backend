@@ -53,7 +53,7 @@ public class ParkingCommandServiceImpl {
    throw new AccessDeniedException("You do not manage this tenant.");
  }
  public Tenant tenant(UUID id) {return tenants.findById(id).orElseThrow(()->missing("Tenant"));}
- public ParkingZone zone(UUID id) {return zones.findById(id).orElseThrow(()->missing("Zone"));}
+ public ParkingZone zone(UUID id) {return zones.findById(id).filter(z->z.getArchivedAt()==null).orElseThrow(()->missing("Zone"));}
  public ParkingSpot spot(UUID id) {return spots.findById(id).orElseThrow(()->missing("Parking spot"));}
  public FloorPlan plan(UUID id) {return plans.findById(id).orElseThrow(()->missing("Floor plan"));}
  public void requireAvailableOperation(ParkingSpot spot) {
@@ -68,9 +68,12 @@ public class ParkingCommandServiceImpl {
  }
  @Transactional
  public Tenant createTenant(SpotgoUserPrincipal actor,String name,String address,Map<String,Object> coordinates,Map<String,Object> contact,Map<String,Object> rules) {
+  return createTenant(actor,name,address,coordinates,contact,rules,null);
+ }
+ public Tenant createTenant(SpotgoUserPrincipal actor,String name,String address,Map<String,Object> coordinates,Map<String,Object> contact,Map<String,Object> rules,String ruc) {
   if(actor==null || actor.getRole()!=UserRole.SUPER_ADMIN) throw new AccessDeniedException("Only SUPER_ADMIN can create tenants.");
   validateCoordinates(coordinates);ParkingTariffs.validate(rules);
-  return tenants.saveAndFlush(new Tenant(name,address,coordinates,contact,rules));
+  return tenants.saveAndFlush(new Tenant(name,address,coordinates,contact,rules,ruc));
  }
  @Transactional
  public Tenant updateTenant(SpotgoUserPrincipal actor,UUID id,String name,String address,Map<String,Object> coordinates,Map<String,Object> contact,Map<String,Object> rules,TenantStatus status) {
@@ -112,6 +115,43 @@ public class ParkingCommandServiceImpl {
  @Transactional
  public ParkingZone updateZone(SpotgoUserPrincipal actor,UUID id,String name,Map<String,Object> location,String color,ZoneStatus status,Set<DriverProfileType> allowedProfileTypes) {
   var z=zones.lock(id).orElseThrow(()->missing("Zone"));admin(actor,z.getTenantId());z.update(name,location,color,status,allowedProfileTypes);return zones.saveAndFlush(z);
+ }
+ @Transactional
+ public void archiveZone(SpotgoUserPrincipal actor, UUID zoneId) {
+  var current=zone(zoneId);
+  var tenantId=current.getTenantId();
+  admin(actor,tenantId);
+  payments.lockProfile(profiles.current(actor).getId());
+  tenants.lock(tenantId).orElseThrow(()->missing("Tenant"));
+  var zone=zones.lock(zoneId).orElseThrow(()->missing("Zone"));
+  var now=clock.instant();
+  var allSpots=spots.byZone(zoneId).stream().sorted(Comparator.comparing(ParkingSpot::getId))
+   .map(spot->lockSpot(spot.getId())).toList();
+  var currentSpots=allSpots.stream().filter(spot->!spot.retiredFromFloorPlan()).toList();
+  if(spots.zoneHasOpenReports(zoneId)||spots.zoneHasOpenOccupancyAlerts(zoneId)||spots.zoneHasOpenCapacityAlerts(zoneId))
+   throw conflict("Resolve the zone's open reports and alerts before deleting it.");
+  if(!spots.zoneEmployeeSchedules(zoneId).isEmpty())
+   throw conflict("Remove employee assignments before deleting the zone.");
+  for(var spot:allSpots) {
+   var id=spot.getId();
+   if(!sessions.openSpot(id).isEmpty()||!guests.openSpot(id).isEmpty()
+       ||reservations.upcomingForSpot(id,now).stream().anyMatch(reservation->reservation.blocks(now))
+       ||!reservationChanges.upcomingForSpot(id,ReservationChangeStatus.PENDING_PAYMENT,now).isEmpty())
+    throw conflict("Close parking sessions and clear current or future reservations before deleting the zone.");
+  }
+  if(currentSpots.stream().anyMatch(spot->spot.getOperationalStatus()!=OperationalStatus.ACTIVE
+      ||!"AVAILABLE".equals(occupancy.physicalOccupancy(spot.getId()))))
+   throw conflict("All spots must be available before deleting the zone.");
+  if(!currentSpots.isEmpty()) payments.prepareSpotAddition(actor,tenantId,zoneId);
+  currentSpots.forEach(ParkingSpot::retireFromFloorPlan);
+  payments.billSpotAdditions(actor,List.of(),currentSpots);
+  for(var plan:plans.byZone(zoneId)) {
+   plan.archive();
+   maps.byPlan(plan.getId()).forEach(DigitalParkingMap::archive);
+  }
+  zone.archive(now);
+  domainEvents.publish("parking.zone.deleted","Parking Infrastructure","ParkingZone",zoneId,tenantId,
+   List.of(),Map.of("zone_id",zoneId.toString(),"name",zone.getName()));
  }
  @Transactional
  public ParkingSpot createSpot(SpotgoUserPrincipal actor,UUID zoneId,String code,String type,Map<String,Object> features) {

@@ -12,9 +12,10 @@ public final class ParkingResources {
  private ParkingResources() {}
  public record TenantBody(@NotBlank String name,@NotBlank String address,
   @NotNull @Schema(example="{\"latitude\":-12.0464,\"longitude\":-77.0428}") Map<String,Object> coordinates,
-  @NotNull Map<String,Object> contactData,
+  @NotNull @Schema(description="Public contact details for the parking facility.",example="{\"email\":\"info@example.test\",\"phone\":\"900000022\",\"website\":\"https://parking.example.test\"}") Map<String,Object> contactData,
   @NotNull @Schema(example="{\"tariff_rules\":{\"period_minutes\":60,\"price_per_period\":5,\"rounding\":\"PRORATED\"},\"lock_duration_minutes\":10,\"overstay_tolerance_minutes\":5,\"allocation_rules\":{},\"coexistence_rules\":[]}") Map<String,Object> rules,
-  @Schema(description="ACTIVE is used on creation; provide a value when updating.") TenantStatus status) {}
+  @Schema(description="ACTIVE is used on creation; provide a value when updating.") TenantStatus status,
+  @Pattern(regexp="[0-9]{11}") @Schema(description="Company RUC set by SUPER_ADMIN when creating a tenant.") String ruc) {}
  public record ZoneBody(@NotBlank String name,@NotNull Map<String,Object> location,@NotBlank @Schema(example="#2563EB") String colorCode,ZoneStatus status,
   @Schema(description="Driver profile types allowed to use this zone. Omit on creation to allow all types; omit on update to preserve the current list.",example="[\"TAXI\",\"EMPLOYEE\"]") Set<DriverProfileType> allowedProfileTypes) {}
  public record SpotBody(@NotBlank String code,@NotBlank @Schema(description="Parking spot category; this is not TAXI/EMPLOYEE/PRIVATE.",example="STANDARD") String spotType,@NotNull Map<String,Object> features,OperationalStatus operationalStatus) {}

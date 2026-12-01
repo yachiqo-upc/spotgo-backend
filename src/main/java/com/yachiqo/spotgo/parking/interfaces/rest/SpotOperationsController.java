@@ -150,12 +150,26 @@ public class SpotOperationsController {
     @ResponseStatus(HttpStatus.CREATED)
     public AssignmentView assignStaff(@AuthenticationPrincipal SpotgoUserPrincipal actor,
                                       @Valid @RequestBody AssignmentBody body) {
+        return saveAssignment(actor, null, body);
+    }
+
+    @PutMapping("/staff-assignments/{id}")
+    public AssignmentView updateAssignment(@AuthenticationPrincipal SpotgoUserPrincipal actor,
+                                           @PathVariable UUID id, @Valid @RequestBody AssignmentBody body) {
+        return saveAssignment(actor, id, body);
+    }
+
+    private AssignmentView saveAssignment(SpotgoUserPrincipal actor, UUID id, AssignmentBody body) {
         var spot = parking.spot(body.spotId());
         parking.admin(actor, spot.getTenantId());
         db.refresh(spot, LockModeType.PESSIMISTIC_WRITE);
-        parking.requireAvailableOperation(spot);
+        var assignment = id == null ? new ParkingStaffSpotAssignment()
+                : db.find(ParkingStaffSpotAssignment.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (assignment == null || (id != null && !assignment.spot.getId().equals(spot.getId())))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignment not found.");
+        if (id == null) parking.requireAvailableOperation(spot);
         var worker = db.find(ParkingStaffMember.class, body.workerId(), LockModeType.PESSIMISTIC_WRITE);
-        if (worker == null || !worker.tenant.getId().equals(spot.getTenantId()))
+        if (worker == null || !worker.getTenantId().equals(spot.getTenantId()))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Worker not found.");
         if (body.startMinute() >= body.endMinute())
             throw new IllegalArgumentException("End time must be after start time.");
@@ -164,7 +178,8 @@ public class SpotOperationsController {
         var now = clock.instant();
         if (db.createQuery("select a from ParkingStaffSpotAssignment a where a.spot.id=:spot or a.worker.id=:worker", ParkingStaffSpotAssignment.class)
                 .setParameter("spot", spot.getId()).setParameter("worker", worker.getId()).getResultList()
-                .stream().anyMatch(a -> (a.weekdays & mask) != 0 && a.startMinute < body.endMinute() && a.endMinute > body.startMinute()))
+                .stream().anyMatch(a -> !a.id.equals(id) && (a.weekdays & mask) != 0
+                        && a.startMinute < body.endMinute() && a.endMinute > body.startMinute()))
             throw conflict("The spot or employee already has an overlapping assignment.");
         if (reservations.upcomingForSpot(spot.getId(),now).stream()
                 .anyMatch(r -> r.getEndAt().isAfter(now) && r.blocks(now)
@@ -174,14 +189,14 @@ public class SpotOperationsController {
                 || schedule.overlaps(now,now.plusNanos(1)) &&
                     (!guests.openSpot(spot.getId()).isEmpty() || !sessions.openSpot(spot.getId()).isEmpty()))
             throw conflict("The schedule overlaps an existing reservation or parking session.");
-        var assignment = new ParkingStaffSpotAssignment();
         assignment.spot = spot;
         assignment.worker = worker;
         assignment.weekdays = mask;
         assignment.startMinute = body.startMinute();
         assignment.endMinute = body.endMinute();
-        db.persist(assignment);
-        events.publish("parking.employee.spot_assigned","Parking Infrastructure","Employee assignment",assignment.id,
+        if (id == null) db.persist(assignment);
+        events.publish(id == null ? "parking.employee.spot_assigned" : "parking.employee.assignment_updated",
+                "Parking Infrastructure","Employee assignment",assignment.id,
                 spot.getTenantId(),List.of(),Map.of("spot_id",spot.getId().toString(),"spot_code",spot.getCode(),
                         "zone_id",spot.getZoneId().toString(),"worker_id",worker.getId().toString(),"employee_name",worker.getName(),
                         "days",body.days().stream().sorted().toList().toString(),
@@ -226,6 +241,8 @@ public class SpotOperationsController {
                                    @Valid @RequestBody DriverReportBody body) {
         var reservation = queries.reservation(actor, body.reservationId());
         var spot = parking.spot(reservation.getSpotId());
+        db.refresh(spot, LockModeType.PESSIMISTIC_WRITE);
+        parking.zone(spot.getZoneId());
         var report = new ParkingSpotReport();
         report.tenant = spot.getZone().getTenant();
         report.spot = spot;
@@ -440,6 +457,7 @@ class ParkingStaffMember {
     @Enumerated(EnumType.STRING) @Column(nullable=false) SpotOperationsController.Role role;
     @Column(name="role_label",length=80) String roleLabel;
     public UUID getId() { return id; }
+    public UUID getTenantId() { return tenant.getId(); }
     public String getName() { return name; }
     public SpotOperationsController.Role getRole() { return role; }
     public String getRoleLabel() { return roleLabel; }

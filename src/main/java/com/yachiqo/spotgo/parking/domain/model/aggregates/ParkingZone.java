@@ -22,6 +22,7 @@ public class ParkingZone {
 
  @Column(name="color_code",nullable=false) private String colorCode;
  @Enumerated(EnumType.STRING) @Column(nullable=false) private ZoneStatus status;
+ @Column(name="archived_at") private Instant archivedAt;
   @Column(name="created_at",nullable=false,updatable=false) private Instant createdAt;
  @Column(name="updated_at",nullable=false) private Instant updatedAt;
  @PrePersist void created() { createdAt=Instant.now(); updatedAt=createdAt; }
@@ -45,6 +46,10 @@ public class ParkingZone {
   else if (this.allowedProfileTypes == null) this.allowedProfileTypes = EnumSet.allOf(DriverProfileType.class);
  }
  public UUID getTenantId() { return tenant.getId(); }
+ public void archive(Instant now) {
+  archivedAt=Objects.requireNonNull(now);
+  status=ZoneStatus.INACTIVE;
+ }
  public void markInfrastructureUpdated(Instant now){updatedAt=Objects.requireNonNull(now);}
  public Set<DriverProfileType> getAllowedProfileTypes() {
   return allowedProfileTypes == null ? EnumSet.allOf(DriverProfileType.class) : Set.copyOf(allowedProfileTypes);
