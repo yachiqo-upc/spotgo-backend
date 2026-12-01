@@ -112,12 +112,15 @@ class AuthenticationServiceTest {
         assertEquals(2, sessions.count());
     }
 
-    @Test void invalidLoginIs401AndItsAuditSurvivesTheRejection() {
-        var ex = assertThrows(IamException.class, () -> service.signIn("unknown@example.com", "Wrong123!", "TEST"));
-        assertEquals(401, ex.getStatusCode().value());
-        var audit = audits.findAll().get(0);
-        assertNull(audit.getAccountId()); assertEquals("FAILURE", audit.getResult());
-        assertFalse(audit.getSource().contains("Wrong123!"));
+    @Test void routineSessionActionsDoNotCreateAuditEntries() {
+        var registered = register("juan");
+        var auth = service.signIn(registered.email(), "Password123!", "TEST");
+        assertEquals(401, assertThrows(IamException.class,
+                () -> service.signIn("unknown@example.com", "Wrong123!", "TEST")).getStatusCode().value());
+        var refreshed = service.refresh(auth.refreshToken(), "TEST");
+        assertThrows(IamException.class, () -> service.refresh(auth.refreshToken(), "TEST"));
+        service.signOut(principal(refreshed), "TEST");
+        assertEquals(List.of("SIGN_UP"), audits.findAll().stream().map(AuditEntry::getAction).toList());
     }
 
     @Test void duplicateEmailIs409() {
@@ -325,7 +328,8 @@ class AuthenticationServiceTest {
         var tenantBody = Map.of(
                 "tenant", Map.of("name", "North Parking", "address", "Av. Demo 100",
                         "coordinates", Map.of("latitude", -12.0464, "longitude", -77.0428),
-                        "contactData", Map.of("email", "parking@example.com"),
+                        "ruc", "20000000001",
+                        "contactData", Map.of("email", "parking@example.com", "website", "parking.example.test"),
                         "rules", Map.of("tariff_rules", Map.of("period_minutes", 60, "price_per_period", 5),
                                 "lock_duration_minutes", 10, "overstay_tolerance_minutes", 5)),
                 "parkingAdmin", Map.of("email", "admin.one@example.com", "firstName", "Ana",
@@ -334,6 +338,8 @@ class AuthenticationServiceTest {
         assertEquals(201, onboarded.statusCode(), onboarded.body());
         var response = json.readTree(onboarded.body());
         UUID tenantId = UUID.fromString(response.path("tenant").path("tenantId").asText());
+        assertEquals("20000000001", jdbc.queryForObject("SELECT ruc FROM tenants WHERE tenant_id = ?", String.class, tenantId));
+        assertEquals("parking.example.test", response.path("tenant").path("contactData").path("website").asText());
         UUID adminAccountId = UUID.fromString(response.path("parkingAdmin").path("id").asText());
         assertEquals(UserRole.PARKING_ADMIN, roles.findByAccountId(adminAccountId).orElseThrow().getRoleType());
         assertEquals(tenantId, roles.findByAccountId(adminAccountId).orElseThrow().getTenantId());
@@ -361,6 +367,49 @@ class AuthenticationServiceTest {
         assertEquals(3, accounts.count());
     }
 
+    @Test void onlySuperAdminCanInviteAnotherSuperAdminAndTheCodeIsSingleUse() throws Exception {
+        var driver = register("driver");
+        var administrator = superUser();
+        var email = "new.super@example.com";
+        var body = json.writeValueAsString(Map.of("email", email));
+        var path = "/api/v1/accounts/super-admin";
+
+        assertEquals(401, request("POST", path, body, null).statusCode());
+        assertEquals(403, request("POST", path, body, driver.accessToken()).statusCode());
+        var created = request("POST", path, body, administrator.accessToken());
+        assertEquals(201, created.statusCode(), created.body());
+        var id = UUID.fromString(json.readTree(created.body()).path("id").asText());
+        var role = roles.findByAccountId(id).orElseThrow();
+        assertEquals(UserRole.SUPER_ADMIN, role.getRoleType());
+        assertNull(role.getTenantId());
+        assertEquals(409, request("POST", path, body, administrator.accessToken()).statusCode());
+
+        var code = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(notifications).sendAccountInvitationCode(eq(email), code.capture());
+        var password = "NewSuperAdmin123!";
+        var setup = json.writeValueAsString(Map.of("email", email, "code", code.getValue(),
+                "newPassword", password));
+        var confirm = "/api/v1/authentication/password-reset/confirm";
+        assertEquals(204, request("POST", confirm, setup, null).statusCode());
+        assertEquals(UserRole.SUPER_ADMIN, service.signIn(email, password, "TEST").role());
+        assertEquals(400, request("POST", confirm, setup, null).statusCode());
+    }
+
+    @Test void superAdminInvitationRollsBackWhenEmailCannotBeSent() throws Exception {
+        var administrator = superUser();
+        var email = "failed.super@example.com";
+        doThrow(new IllegalStateException("Resend unavailable"))
+                .when(notifications).sendAccountInvitationCode(eq(email), anyString());
+
+        var response = request("POST", "/api/v1/accounts/super-admin",
+                json.writeValueAsString(Map.of("email", email)), administrator.accessToken());
+
+        assertEquals(503, response.statusCode(), response.body());
+        assertFalse(accounts.existsByEmail(email));
+        assertEquals(1, roles.count());
+        assertEquals(0, resets.count());
+    }
+
     @Test void tenantOnboardingRollsBackWhenInvitationCannotBeSent() throws Exception {
         var superAdmin = superUser();
         doThrow(new IllegalStateException("Resend unavailable"))
@@ -368,6 +417,7 @@ class AuthenticationServiceTest {
         var tenantBody = Map.of(
                 "tenant", Map.of("name", "Rollback Parking", "address", "Av. Demo 200",
                         "coordinates", Map.of("latitude", -12.0464, "longitude", -77.0428),
+                        "ruc", "20000000019",
                         "contactData", Map.of("email", "rollback@example.com"),
                         "rules", Map.of("tariff_rules", Map.of("period_minutes", 60, "price_per_period", 5))),
                 "parkingAdmin", Map.of("email", "admin.fail@example.com", "firstName", "Eva",
@@ -390,6 +440,34 @@ class AuthenticationServiceTest {
         assertTrue(response.body().contains("SIGN_UP"));
         assertFalse(response.body().contains("Password123!"));
         assertFalse(response.body().contains(driver.refreshToken()));
+    }
+
+    @Test void filteredAuditPagesStartWithNewestMatchingEntries() throws Exception {
+        var administrator = superUser();
+        var account = accounts.findById(administrator.accountId()).orElseThrow();
+        String action = "QA_ACCOUNT_REVIEW";
+        var last = Instant.parse("2026-11-30T18:12:00Z");
+        audits.save(new AuditEntry(account, action, "SUCCESS", "TEST", last));
+        audits.save(new AuditEntry(account, action, "SUCCESS", "TEST", last.minusSeconds(60)));
+
+        audits.save(new AuditEntry(account, action, "FAILURE", "TEST", last.plusSeconds(60)));
+        for (String sessionAction : List.of("SIGN_IN", "GOOGLE_SIGN_IN", "SIGN_OUT", "TOKEN_REFRESH")) {
+            audits.save(new AuditEntry(account, sessionAction, "FAILURE", "TEST", last.plusSeconds(120)));
+        }
+        var failures = request("GET", "/api/v1/audit-entries?result=FAILURE&size=1", null, administrator.accessToken());
+        assertEquals(200, failures.statusCode(), failures.body());
+        var failurePage = json.readTree(failures.body());
+        assertEquals(1, failurePage.path("totalElements").asInt());
+        assertEquals(action, failurePage.path("content").get(0).path("action").asText());
+
+        String path = "/api/v1/audit-entries?action=" + action + "&result=SUCCESS&size=1";
+        var first = request("GET", path, null, administrator.accessToken());
+        assertEquals(200, first.statusCode(), first.body());
+        assertEquals(last.toString(), json.readTree(first.body()).path("content").get(0).path("occurredAt").asText());
+        var second = request("GET", path + "&page=1", null, administrator.accessToken());
+        assertEquals(200, second.statusCode(), second.body());
+        assertEquals(last.minusSeconds(60).toString(),
+                json.readTree(second.body()).path("content").get(0).path("occurredAt").asText());
     }
 
     @Test void seederUsesTheRealIamTablesAndDemoRolesCanSignIn() throws Exception {

@@ -71,19 +71,26 @@ public class AuthenticationService {
     public AuthenticatedUserResource signIn(String email, String password, String source) {
         var account = accounts.findByEmail(Account.normalizeEmail(email)).orElse(null);
         if (account == null || !account.isActive()) {
-            audit(account, "SIGN_IN", "FAILURE", source); throw invalidCredentials();
+            throw invalidCredentials();
         }
         var credential = passwordCredentials(account.getId()).stream()
             .filter(c -> encoder.matches(password, c.getSecretHash())).findFirst().orElse(null);
-        if (credential == null) { audit(account, "SIGN_IN", "FAILURE", source); throw invalidCredentials(); }
+        if (credential == null) throw invalidCredentials();
         credential.usedAt(clock.instant());
         credentials.save(credential);
         var result = issueSession(account);
-        audit(account, "SIGN_IN", "SUCCESS", source);
         return result;
     }
 
     public Account provisionParkingAdminAccount(String email, UUID tenantId, String source) {
+        return provisionInvitedAccount(email, UserRole.PARKING_ADMIN, tenantId, source);
+    }
+
+    Account provisionSuperAdminAccount(String email, String source) {
+        return provisionInvitedAccount(email, UserRole.SUPER_ADMIN, null, source);
+    }
+
+    private Account provisionInvitedAccount(String email, UserRole role, UUID tenantId, String source) {
         String normalized = Account.normalizeEmail(email);
         if (normalized == null || normalized.isBlank())
             throw new IamException(HttpStatus.BAD_REQUEST, "Email is required.");
@@ -95,18 +102,18 @@ public class AuthenticationService {
         RANDOM.nextBytes(temporarySecret);
         String unusableTemporaryPassword = "Aa1!" + Base64.getUrlEncoder().withoutPadding().encodeToString(temporarySecret);
         credentials.saveAndFlush(Credential.password(account, encoder.encode(unusableTemporaryPassword)));
-        var assignment = roles.saveAndFlush(new RoleAssignment(account, UserRole.PARKING_ADMIN, tenantId,
+        var assignment = roles.saveAndFlush(new RoleAssignment(account, role, tenantId,
                 clock.instant(), null, AssignmentStatus.ACTIVE));
 
         domainEvents.publish("identity.account.registered", "Identity & Access Management", "Account", account.getId(),
                 tenantId, List.of(account.getId()), Map.of("account_id", account.getId().toString(),
-                        "authentication_method", "PASSWORD", "role", UserRole.PARKING_ADMIN.name()));
+                        "authentication_method", "PASSWORD", "role", role.name()));
         domainEvents.publish("identity.role.assigned", "Identity & Access Management", "RoleAssignment", assignment.getId(),
                 tenantId, List.of(account.getId()), Map.of("account_id", account.getId().toString(),
-                        "role", UserRole.PARKING_ADMIN.name()));
+                        "role", role.name()));
 
         issueAccountInvitation(account);
-        audit(account, "PARKING_ADMIN_INVITATION", "SUCCESS", source);
+        audit(account, role.name() + "_INVITATION", "SUCCESS", source);
         return account;
     }
 
@@ -115,13 +122,11 @@ public class AuthenticationService {
         if (credential != null) {
             var account = credential.getAccount();
             if (credential.getStatus() != CredentialStatus.ACTIVE || !account.isActive()) {
-                audit(account, "GOOGLE_SIGN_IN", "FAILURE", source);
                 throw invalidCredentials();
             }
             credential.usedAt(clock.instant());
             credentials.save(credential);
             var result = issueSession(account);
-            audit(account, "GOOGLE_SIGN_IN", "SUCCESS", source);
             return result;
         }
 
@@ -176,28 +181,31 @@ public class AuthenticationService {
         String presentedHash = hashRefreshToken(refreshToken);
         var session = sessions.findByRefreshTokenHash(presentedHash).orElse(null);
         if (session == null || !session.getRefreshTokenHash().equals(presentedHash) || !session.isUsableAt(clock.instant()) || !session.getAccount().isActive()) {
-            audit(session == null ? null : session.getAccount(), "TOKEN_REFRESH", "FAILURE", source);
             throw new IamException(HttpStatus.UNAUTHORIZED, "Refresh token is invalid, already used, revoked, or expired.");
         }
         String replacement = newRefreshToken();
         session.rotate(hashRefreshToken(replacement), clock.instant());
         sessions.saveAndFlush(session);
-        audit(session.getAccount(), "TOKEN_REFRESH", "SUCCESS", source);
         return response(session.getAccount(), session, replacement);
     }
 
     public void signOut(SpotgoUserPrincipal actor, String source) {
-        revokeSession(actor, actor.getSessionId(), source);
+        revokeOwnedSession(actor, actor.getSessionId());
     }
 
     public void revokeSession(SpotgoUserPrincipal actor, UUID sessionId, String source) {
+        var session = revokeOwnedSession(actor, sessionId);
+        audit(session.getAccount(), "SESSION_REVOKED", "SUCCESS", source);
+    }
+
+    private Session revokeOwnedSession(SpotgoUserPrincipal actor, UUID sessionId) {
         var session = sessions.findById(sessionId)
             .orElseThrow(() -> new IamException(HttpStatus.NOT_FOUND, "Session not found."));
         if (!session.getAccountId().equals(actor.getAccountId()))
             throw new IamException(HttpStatus.FORBIDDEN, "You can revoke only your own sessions.");
         session.revoke(clock.instant());
         sessions.save(session);
-        audit(session.getAccount(), "SIGN_OUT", "SUCCESS", source);
+        return session;
     }
 
     @Transactional(readOnly = true)

@@ -117,10 +117,25 @@ public class AccountAdministrationService {
                 "PARKING_ADMIN_PROVISIONED " + account.getId(), "SUCCESS", source, clock.instant()));
         return new ProvisionedParkingAdmin(account, assignment, profile);
     }
-    public Page<AuditEntry> audit(SpotgoUserPrincipal actor, UUID accountId, int page, int size) {
+    @Transactional
+    public Account provisionSuperAdmin(SpotgoUserPrincipal actor, String email, String source) {
         requireSuper(actor);
-        var paging = page(page, size);
-        return accountId == null ? audits.findAll(paging) : audits.findAllByAccountId(accountId, paging);
+        var account = authentication.provisionSuperAdminAccount(email, source);
+        audits.save(new AuditEntry(accounts.getReferenceById(actor.getAccountId()),
+                "SUPER_ADMIN_PROVISIONED " + account.getId(), "SUCCESS", source, clock.instant()));
+        return account;
+    }
+
+    public Page<AuditEntry> audit(SpotgoUserPrincipal actor, UUID accountId, String action,
+            String result, int page, int size) {
+        requireSuper(actor);
+        var paging = page(page, size).withSort(Sort.by(Sort.Direction.DESC, "occurredAt", "id"));
+        return audits.filter(accountId, action, result, paging);
+    }
+
+    public List<String> auditActions(SpotgoUserPrincipal actor) {
+        requireSuper(actor);
+        return audits.filterActions();
     }
     public Instant now() { return clock.instant(); }
     private Account account(UUID id) { return accounts.findById(id).orElseThrow(() -> notFound()); }
@@ -129,7 +144,7 @@ public class AccountAdministrationService {
         if (actor == null || actor.getRole() != UserRole.SUPER_ADMIN)
             throw new IamException(HttpStatus.FORBIDDEN, "Only SUPER_ADMIN can manage accounts, roles, and audit records.");
     }
-    private static Pageable page(int page, int size) {
+    private static PageRequest page(int page, int size) {
         if (page < 0 || size < 1 || size > 100) throw new IllegalArgumentException("page must be at least 0 and size must be between 1 and 100.");
         return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
     }

@@ -34,7 +34,7 @@ public class OccupancyAlertsController {
  @PostMapping("/{alertId}/close") @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="Close an alert with its recorded resolution",description="Requires a RESOLVED conflict or a recovered health event, plus the incident classification and action taken. The classification, action and closure time are retained in the alert history.")
  public AlertView close(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID alertId,@Valid @RequestBody AlertResolutionBody body){return AlertView.of(service.closeAlert(actor,alertId,body.resolutionClassification(),body.resolutionAction()));}
  @PostMapping("/{alertId}/resolve-incident") @PreAuthorize("hasRole('PARKING_ADMIN')")
- @Operation(summary="Confirm the incident was handled and record its resolution")
+ @Operation(summary="Confirm the incident was handled and record its resolution", description="Closes the occupancy alert and records its classification and the action taken.")
  public AlertView resolveIncident(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID alertId,@Valid @RequestBody AlertResolutionBody body){
   return AlertView.of(service.resolveHandledAlert(actor,alertId,body.resolutionClassification(),body.resolutionAction()));
  }

@@ -1,5 +1,7 @@
 package com.yachiqo.spotgo.billing.application;
 
+import com.yachiqo.spotgo.billing.infrastructure.persistence.jpa.repositories.SubscriptionPlanPricingRepository;
+
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -9,7 +11,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SubscriptionPlansTest {
-    private final SubscriptionPlans plans = new SubscriptionPlans();
+    private final SubscriptionPlans plans = new SubscriptionPlans(org.mockito.Mockito.mock(SubscriptionPlanPricingRepository.class), org.mockito.Mockito.mock(com.yachiqo.spotgo.iam.application.OperationalAuditService.class));
 
     @Test
     void exposesFixedDriverAndTenantPlans() {

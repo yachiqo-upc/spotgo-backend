@@ -70,6 +70,7 @@ public class ParkingCommandServiceImpl {
  public Tenant createTenant(SpotgoUserPrincipal actor,String name,String address,Map<String,Object> coordinates,Map<String,Object> contact,Map<String,Object> rules) {
   return createTenant(actor,name,address,coordinates,contact,rules,null);
  }
+ @Transactional
  public Tenant createTenant(SpotgoUserPrincipal actor,String name,String address,Map<String,Object> coordinates,Map<String,Object> contact,Map<String,Object> rules,String ruc) {
   if(actor==null || actor.getRole()!=UserRole.SUPER_ADMIN) throw new AccessDeniedException("Only SUPER_ADMIN can create tenants.");
   validateCoordinates(coordinates);ParkingTariffs.validate(rules);

@@ -7,6 +7,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.NotNull;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.*;
@@ -33,9 +37,41 @@ public class SubscriptionsController {
  public List<SubscriptionView> list(@AuthenticationPrincipal SpotgoUserPrincipal actor){return queries.subscriptions(actor).stream().map(SubscriptionView::of).toList();}
  @GetMapping("/plans") @Operation(summary="View the configured subscription plans",description="Prices and benefits are configured by the server, not by the payer. An empty catalog means plan configuration is pending.")
  public Collection<Map<String,Object>> plans(){return plans.all();}
+ @PutMapping("/plans/TENANT_MONTHLY") @PreAuthorize("hasRole('SUPER_ADMIN')")
+ @Operation(summary="Update monthly tenant prices",description="Sets the monthly app usage fee and price per parking spot in PEN for future quotes and payments. Existing paid periods keep their saved prices.")
+ public Map<String,Object> updateTenantPlan(@AuthenticationPrincipal SpotgoUserPrincipal actor,
+     @Valid @RequestBody TenantPricesBody body){
+  return plans.updateTenantPrices(actor, body.appUsagePrice(), body.pricePerSpot());
+ }
+ public record TenantPricesBody(
+    @NotNull @DecimalMin("0.01") @Digits(integer=10,fraction=2) BigDecimal appUsagePrice,
+    @NotNull @DecimalMin("0.00") @Digits(integer=10,fraction=2) BigDecimal pricePerSpot) {}
+ @PutMapping("/plans/{code}") @PreAuthorize("hasRole('SUPER_ADMIN')")
+ @Operation(summary="Update driver plan prices",description="Sets the price per period in PEN and the parking discount percentage for future driver subscriptions.")
+ public Map<String,Object> updateDriverPlan(@AuthenticationPrincipal SpotgoUserPrincipal actor,
+     @PathVariable String code,@Valid @RequestBody DriverPricesBody body){
+  return plans.updateDriverPrices(actor,code,body.price(),body.discountPercent().intValueExact());
+ }
+ public record DriverPricesBody(
+    @NotNull @DecimalMin("0.01") @Digits(integer=10,fraction=2) BigDecimal price,
+    @NotNull @DecimalMin("0") @DecimalMax("100") @Digits(integer=3,fraction=0) BigDecimal discountPercent) {}
  @GetMapping("/plans/{code}/quote") @PreAuthorize("hasAnyRole('DRIVER','PARKING_ADMIN')")
  @Operation(summary="Get a subscription plan quote",description="For PARKING_ADMIN, the monthly price is calculated from every registered parking spot in the tenant. The server recalculates the price when the payment is created.")
  public Map<String,Object> quote(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable String code){return service.subscriptionQuote(actor,code);}
+ @GetMapping("/plans/{code}/estimate")
+ @PreAuthorize("hasRole('SUPER_ADMIN')")
+ @Operation(summary="Estimate a business subscription for a proposed spot count",description="Uses the configured business plan prices and accepts a proposed number of spots from 0 to 10000. It does not create or modify a subscription.")
+ public PlanQuoteView estimate(@PathVariable String code,@RequestParam int parkingSpotCount){
+  var plan=plans.get(code);
+  if(!plans.isSpotPricedTenantPlan(plan)||parkingSpotCount<0||parkingSpotCount>SubscriptionPlans.MAX_ESTIMATE_SPOTS)
+   throw new IllegalArgumentException("A business plan and a spot count between 0 and 10000 are required.");
+  int months=((Number)plan.get("billing_period_months")).intValue();
+  var monthly=plans.tenantMonthlyPrice(plan,parkingSpotCount);
+  return new PlanQuoteView(code,months,parkingSpotCount,(BigDecimal)plan.get(SubscriptionPlans.APP_USAGE_PRICE),
+    plans.pricePerIotDevice(plan),monthly,monthly.multiply(BigDecimal.valueOf(months)),"PEN");
+ }
+ public record PlanQuoteView(String planCode,int billingPeriodMonths,int parkingSpotCount,BigDecimal appUsagePrice,
+    BigDecimal pricePerIotDevice,BigDecimal monthlyAmount,BigDecimal totalAmount,String currency) {}
  @GetMapping("/{subscriptionId}") @Operation(summary="Get an authorized subscription", description = "Returns the requested subscription when its driver or tenant owner is within the caller's access scope.")
  public SubscriptionView get(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID subscriptionId){return SubscriptionView.of(queries.subscription(actor,subscriptionId));}
  @PostMapping("/{subscriptionId}/cancel") @PreAuthorize("hasAnyRole('DRIVER','PARKING_ADMIN')") @Operation(summary="Cancel my subscription",description="Preserves the history and sets endAt when cancelled. Resuming requires a new row. Changing the tenant administrator does not change the business subscription owner.")

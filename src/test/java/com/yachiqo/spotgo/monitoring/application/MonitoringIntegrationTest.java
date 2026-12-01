@@ -83,7 +83,7 @@ class MonitoringIntegrationTest {
  SpotgoUserPrincipal actor(AuthenticatedUserResource auth){return authentication.authenticate(jwt.parseAccessToken(auth.accessToken()));}
  @BeforeEach void setup(){
   now.set(Instant.parse("2030-01-01T10:00:00Z"));outcome.set(PaymentStatus.APPROVED);
-  when(clock.instant()).thenAnswer(i->now.get());when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+  doAnswer(i->now.get()).when(clock).instant();doReturn(ZoneOffset.UTC).when(clock).getZone();
    for(String table:List.of("parking_spot_reports","parking_staff","capacity_alerts","occupancy_alerts","occupancy_reports","capacity_snapshots","occupancy_conflicts","sensor_health_events","occupancy_readings","occupancy_sensors","billing_documents","refunds","reservation_changes","outstanding_balances","additional_charges","subscriptions","payment_attempts",
     "parking_sessions","guest_parking_sessions","reservations","digital_parking_maps","floor_plans","parking_spots","parking_zones",
    "driver_classifications","digital_payments","audit_entries","sessions","credentials","role_assignments","passwordResetCodes","tenants","payment_tokens","vehicles","profiles","accounts"))jdbc.update("DELETE FROM "+table);
@@ -120,8 +120,9 @@ class MonitoringIntegrationTest {
  OccupancyReading reading(OccupancySensor sensor,OccupancyStatus status){return monitoring.receive(admin,sensor.getId(),status,now.get(),new BigDecimal("99.00"));}
  void advance(long seconds){now.set(now.get().plusSeconds(seconds));}
  @Test void localSimulatorReportsReservationsAndDiscoversNewlyPaidSpots(ApplicationEvents events){
-  var catalog=new SubscriptionPlans();
-  when(plans.get("TENANT_MONTHLY")).thenReturn(catalog.get("TENANT_MONTHLY"));
+  var catalog=new SubscriptionPlans(org.mockito.Mockito.mock(SubscriptionPlanPricingRepository.class), org.mockito.Mockito.mock(com.yachiqo.spotgo.iam.application.OperationalAuditService.class));
+  var monthlyPlan=catalog.get("TENANT_MONTHLY");
+  when(plans.get("TENANT_MONTHLY")).thenReturn(monthlyPlan);
   when(plans.snapshotForTenant(anyMap(),anyCollection())).thenAnswer(i->catalog.snapshotForTenant(i.getArgument(0),i.getArgument(1)));
   when(plans.isSpotPricedTenantPlan(anyMap())).thenAnswer(i->catalog.isSpotPricedTenantPlan(i.getArgument(0)));
   when(plans.licensedSpotIds(anyMap())).thenAnswer(i->catalog.licensedSpotIds(i.getArgument(0)));
@@ -284,7 +285,10 @@ class MonitoringIntegrationTest {
   companySubscription();var s=sensor(spot);var r=reserve();payReservation(r);now.set(r.getStartAt());var stay=parking.enter(admin,r.getId());
   now.set(r.getEndAt().plusSeconds(301));reading(s,OccupancyStatus.OCCUPIED);
   assertEquals(ConflictType.OVERSTAY,conflictRepository.findAll().get(0).getConflictType());
+  assertTrue(charges.byReservation(r.getId()).isEmpty());
+  now.set(r.getEndAt().plusSeconds(360));
   parking.exit(admin,stay.getId());var charge=charges.byReservation(r.getId()).get(0);
+  assertEquals(new BigDecimal("0.08"),charge.getAmount());
   assertEquals(driverProfile.getId(),balances.byCharge(charge.getId()).orElseThrow().getProfileId());assertThrows(BillingException.class,this::reserve);
   var payment=billing.chargePayment(driver,charge.getId(),token(driver).getId(),"overstay-debt");billing.process(driver,payment.getId(),false);
   assertEquals(OutstandingBalanceStatus.REGULARIZED,balances.byCharge(charge.getId()).orElseThrow().getStatus());assertNotNull(reserve().getId());
@@ -369,11 +373,11 @@ class MonitoringIntegrationTest {
   for(var path:List.of("occupancy-sensors","occupancy-readings","sensor-health-events","occupancy-conflicts","occupancy-alerts","capacity-snapshots","capacity-alerts","occupancy-reports","notifications/devices"))assertTrue(paths.has("/api/v1/"+path),path);
   for(var path:List.of("employees","occupancyByHour","weeklyTrends","analytics","receipts","clientPlans"))assertFalse(paths.has("/api/v1/"+path),path);
  }
- @Test void seederLoadsAllThirtyOneTablesAndTheirMonitoringRelationships() throws Exception {
+ @Test void seederLoadsMonitoringFixturesWithoutSyntheticIncidents() throws Exception {
   new com.yachiqo.spotgo.shared.infrastructure.persistence.jpa.seeder.DbSeeder(jdbc,new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()).run();
-  for(String table:List.of("occupancy_sensors","occupancy_readings","sensor_health_events","occupancy_conflicts","occupancy_alerts","capacity_snapshots","occupancy_reports"))assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM "+table,Integer.class)>0,table);
-  assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM capacity_alerts",Integer.class));
-  assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM occupancy_alerts a JOIN sensor_health_events h ON a.health_event_id=h.health_event_id JOIN occupancy_sensors s ON h.sensor_id=s.sensor_id WHERE a.tenant_id=s.tenant_id AND a.spot_id=s.spot_id",Integer.class));
+  for(String table:List.of("occupancy_sensors","occupancy_readings","capacity_snapshots","occupancy_reports"))assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM "+table,Integer.class)>0,table);
+  for(String table:List.of("sensor_health_events","occupancy_conflicts","occupancy_alerts","capacity_alerts"))assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM "+table,Integer.class),table);
+  assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM occupancy_readings r JOIN occupancy_sensors s ON r.sensor_id=s.sensor_id WHERE r.spot_id<>s.spot_id",Integer.class));
  }
 
  com.fasterxml.jackson.databind.JsonNode journeyJson(String method,String path,Object body,String token,int expected) throws Exception {

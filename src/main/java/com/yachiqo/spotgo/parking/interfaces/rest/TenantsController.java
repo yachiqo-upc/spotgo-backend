@@ -50,12 +50,15 @@ public class TenantsController {
  @GetMapping @Operation(summary="List tenants",description="Returns tenants available to the authenticated caller.")
  public List<TenantView> list(){return queries.tenants().stream().map(TenantView::of).toList();}
  @GetMapping("/{tenantId}") @Operation(summary="Get a tenant", description = "Returns the requested tenant when it is available within the caller's access scope.")
- public TenantView get(@PathVariable UUID tenantId){return TenantView.of(queries.tenant(tenantId));}
+ public TenantView get(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID tenantId){
+  return TenantView.of(queries.tenant(tenantId),
+   actor.getRole()==com.yachiqo.spotgo.iam.domain.model.valueobjects.UserRole.SUPER_ADMIN);
+ }
  @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('SUPER_ADMIN')")
  @Operation(summary="Create a tenant",description="Available to SUPER_ADMIN only. Generates the UUID and timestamps. Does not create an account or assign an administrator automatically.")
  @ApiResponse(responseCode="201",description="Tenant created.")
  public TenantView create(@AuthenticationPrincipal SpotgoUserPrincipal actor,@Valid @RequestBody TenantBody body) {
-  return TenantView.of(commands.createTenant(actor,body.name(),body.address(),body.coordinates(),body.contactData(),body.rules(),body.ruc()));
+  return TenantView.of(commands.createTenant(actor,body.name(),body.address(),body.coordinates(),body.contactData(),body.rules(),requiredRuc(body)));
  }
  @PostMapping("/onboard") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('SUPER_ADMIN')")
  @Operation(summary="Create a tenant and its first Parking Admin",description="Creates the tenant and its initial PARKING_ADMIN account, role assignment, and profile in one transaction. Sends a one-time account setup code. RESEND_API_KEY and APP_PASSWORD_RESET_FROM_EMAIL must be configured; otherwise the request fails without creating either record.")
@@ -64,7 +67,7 @@ public class TenantsController {
  public TenantOnboardingResponse onboard(@AuthenticationPrincipal SpotgoUserPrincipal actor,
        @Valid @RequestBody TenantOnboardingBody body,HttpServletRequest request) {
   var result=onboarding.onboard(actor,body.tenant().name(),body.tenant().address(),body.tenant().coordinates(),
-       body.tenant().contactData(),body.tenant().rules(),body.tenant().ruc(),body.parkingAdmin().email(),body.parkingAdmin().firstName(),
+       body.tenant().contactData(),body.tenant().rules(),requiredRuc(body.tenant()),body.parkingAdmin().email(),body.parkingAdmin().firstName(),
        body.parkingAdmin().lastName(),body.parkingAdmin().phone(),request.getRemoteAddr());
   var provisioned=result.parkingAdmin();
   return new TenantOnboardingResponse(TenantView.of(result.tenant()),AccountResource.from(provisioned.account()),
@@ -74,8 +77,13 @@ public class TenantsController {
  @PutMapping("/{tenantId}") @PreAuthorize("hasAnyRole('PARKING_ADMIN','SUPER_ADMIN')") @Operation(summary="Update a tenant",description="Parking administrators can update their assigned tenant. Only Super Admin can change the address or district.")
  public TenantView update(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID tenantId,@Valid @RequestBody TenantBody body) {
   if(body.status()==null)throw new IllegalArgumentException("status is required.");
-  if(body.ruc()!=null)throw new org.springframework.security.access.AccessDeniedException("Only a Super Admin can register the RUC.");
+  if(body.ruc()!=null)throw new org.springframework.security.access.AccessDeniedException("RUC can only be registered when creating a tenant.");
   return TenantView.of(commands.updateTenant(actor,tenantId,body.name(),body.address(),body.coordinates(),body.contactData(),body.rules(),body.status()));
+ }
+
+ private String requiredRuc(TenantBody body) {
+  if(body.ruc()==null)throw new IllegalArgumentException("RUC is required.");
+  return body.ruc();
  }
 
 }

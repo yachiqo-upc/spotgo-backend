@@ -1,5 +1,7 @@
 package com.yachiqo.spotgo.billing.application;
 import com.yachiqo.spotgo.billing.domain.model.aggregates.*;
+import com.yachiqo.spotgo.billing.domain.model.valueobjects.PaymentStatus;
+import com.yachiqo.spotgo.billing.domain.model.valueobjects.RefundStatus;
 import com.yachiqo.spotgo.billing.infrastructure.persistence.jpa.repositories.*;
 import com.yachiqo.spotgo.iam.domain.model.valueobjects.UserRole;
 import com.yachiqo.spotgo.iam.infrastructure.security.SpotgoUserPrincipal;
@@ -50,5 +52,15 @@ public class BillingQueryService {
   return balances(actor).stream().filter(b->b.getStatus()==com.yachiqo.spotgo.billing.domain.model.valueobjects.OutstandingBalanceStatus.OPEN).map(OutstandingBalance::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
  }
  public List<Refund> refunds(SpotgoUserPrincipal actor,UUID payment){payment(actor,payment);return refunds.byPayment(payment);}
+ public record FinancialSummary(String currency, BigDecimal approvedPayments, BigDecimal completedRefunds,
+                                BigDecimal netCollections, BigDecimal outstandingBalances) {}
+ public FinancialSummary financialSummary(SpotgoUserPrincipal actor) {
+  if (actor.getRole() != UserRole.SUPER_ADMIN) throw new AccessDeniedException("Only SUPER_ADMIN can view platform billing totals.");
+  String currency = "PEN";
+  BigDecimal collected = payments.totalByStatusAndCurrency(PaymentStatus.APPROVED, currency).orElse(BigDecimal.ZERO);
+  BigDecimal refunded = refunds.totalByStatusAndCurrency(RefundStatus.COMPLETED, currency).orElse(BigDecimal.ZERO);
+  return new FinancialSummary(currency, collected, refunded, collected.subtract(refunded), outstandingTotal(actor));
+ }
+ public List<BillingDocument> documents(){return documents.findAll();}
  public Optional<BillingDocument> document(SpotgoUserPrincipal actor,UUID payment){payment(actor,payment);return documents.byPayment(payment);}
 }

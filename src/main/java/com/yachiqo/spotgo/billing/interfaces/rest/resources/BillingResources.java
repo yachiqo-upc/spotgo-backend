@@ -39,8 +39,8 @@ public final class BillingResources {
  public record ChargeView(UUID chargeId,UUID reservationId,UUID paymentId,BigDecimal amount,String reason,String evidenceRef,AdditionalChargeStatus status,Instant createdAt) {
   public static ChargeView of(AdditionalCharge c){return new ChargeView(c.getId(),c.getReservationId(),c.getPaymentId(),c.getAmount(),c.getReason(),c.getEvidenceRef(),c.getStatus(),c.getCreatedAt());}
  }
- public record BalanceView(UUID balanceId,UUID profileId,UUID chargeId,BigDecimal amount,Instant dueAt,OutstandingBalanceStatus status,Instant createdAt,Instant regularizedAt) {
-  public static BalanceView of(OutstandingBalance b){return new BalanceView(b.getId(),b.getProfileId(),b.getChargeId(),b.getAmount(),b.getDueAt(),b.getStatus(),b.getCreatedAt(),b.getRegularizedAt());}
+ public record BalanceView(UUID balanceId,UUID profileId,UUID chargeId,UUID tenantId,BigDecimal amount,Instant dueAt,OutstandingBalanceStatus status,Instant createdAt,Instant regularizedAt) {
+  public static BalanceView of(OutstandingBalance b){return new BalanceView(b.getId(),b.getProfileId(),b.getChargeId(),b.getCharge().getReservation().getTenant().getId(),b.getAmount(),b.getDueAt(),b.getStatus(),b.getCreatedAt(),b.getRegularizedAt());}
  }
  public record RefundView(UUID refundId,UUID paymentId,BigDecimal amount,String reason,RefundStatus status,String providerOperationRef,Instant requestedAt,Instant completedAt) {
   public static RefundView of(Refund r){return new RefundView(r.getId(),r.getPaymentId(),r.getAmount(),r.getReason(),r.getStatus(),r.getProviderOperationRef(),r.getRequestedAt(),r.getCompletedAt());}

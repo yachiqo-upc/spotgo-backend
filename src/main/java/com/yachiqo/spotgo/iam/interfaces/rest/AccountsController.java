@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.domain.Page;
@@ -124,6 +125,20 @@ public class AccountsController {
                 RoleAssignmentResource.from(created.roleAssignment(), administration.now()),
                 ProfileResource.from(created.profile()));
     }
+    public record ProvisionSuperAdminResource(@NotBlank @Email @Size(max = 254) String email) {}
+
+    @PostMapping("/super-admin")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(tags = "Accounts", summary = "Invite a SuperAdmin",
+            description = "Creates a platform account with one SUPER_ADMIN role and emails a one-time setup code. If email delivery fails, the transaction is rolled back.")
+    @ApiResponse(responseCode = "201", description = "SuperAdmin account and invitation created.")
+    @ApiResponse(responseCode = "503", description = "The invitation email could not be sent.", content = @Content)
+    public AccountResource provisionSuperAdmin(@AuthenticationPrincipal SpotgoUserPrincipal actor,
+            @Valid @RequestBody ProvisionSuperAdminResource body, HttpServletRequest request) {
+        return AccountResource.from(administration.provisionSuperAdmin(actor, body.email(), request.getRemoteAddr()));
+    }
+
     @PatchMapping("/me/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(tags = "Accounts", summary = "Change my password", description = "Validates the current password. The new password must be different and meet the password policy. Revokes all sessions, including this one; sign in again.")
