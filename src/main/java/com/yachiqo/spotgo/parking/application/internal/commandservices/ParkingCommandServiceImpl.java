@@ -133,20 +133,47 @@ public class ParkingCommandServiceImpl {
   var allSpots=spots.byZone(zoneId).stream().sorted(Comparator.comparing(ParkingSpot::getId))
    .map(spot->lockSpot(spot.getId())).toList();
   var currentSpots=allSpots.stream().filter(spot->!spot.retiredFromFloorPlan()).toList();
-  if(spots.zoneHasOpenReports(zoneId)||spots.zoneHasOpenOccupancyAlerts(zoneId)||spots.zoneHasOpenCapacityAlerts(zoneId))
-   throw conflict("Resolve the zone's open reports and alerts before deleting it.");
-  if(!spots.zoneEmployeeSchedules(zoneId).isEmpty())
-   throw conflict("Remove employee assignments before deleting the zone.");
+  var assignedSpots=spots.zoneEmployeeSchedules(zoneId).stream().map(EmployeeSchedule::spotId)
+   .collect(java.util.stream.Collectors.toSet());
   for(var spot:allSpots) {
    var id=spot.getId();
-   if(!sessions.openSpot(id).isEmpty()||!guests.openSpot(id).isEmpty()
-       ||reservations.upcomingForSpot(id,now).stream().anyMatch(reservation->reservation.blocks(now))
-       ||!reservationChanges.upcomingForSpot(id,ReservationChangeStatus.PENDING_PAYMENT,now).isEmpty())
-    throw conflict("Close parking sessions and clear current or future reservations before deleting the zone.");
+   var label="Spot "+spot.getCode();
+   if(spot.getOperationalStatus()==OperationalStatus.MAINTENANCE)
+    throw conflict(label+" is under maintenance. Resolve the maintenance report first.");
+   if(!sessions.openSpot(id).isEmpty()||!guests.openSpot(id).isEmpty())
+    throw conflict(label+" has an open parking session. Register the exit first.");
+   var reservation=reservations.upcomingForSpot(id,now).stream().filter(r->r.blocks(now)).findFirst();
+   if(reservation.isPresent()) {
+    var booking=reservation.get();
+    if(booking.getStatus()==ReservationStatus.PENDING_PAYMENT)
+     throw conflict(label+" is held while a reservation payment is pending.");
+    throw conflict(label+(booking.getStartAt().isAfter(now)
+     ? " has an upcoming reservation." : " has a current reservation."));
+   }
+   if(!reservationChanges.upcomingForSpot(id,ReservationChangeStatus.PENDING_PAYMENT,now).isEmpty())
+    throw conflict(label+" has a pending reservation change.");
+   if(assignedSpots.contains(id))
+    throw conflict(label+" has an employee assignment. Remove it first.");
   }
-  if(currentSpots.stream().anyMatch(spot->spot.getOperationalStatus()!=OperationalStatus.ACTIVE
-      ||!"AVAILABLE".equals(occupancy.physicalOccupancy(spot.getId()))))
-   throw conflict("All spots must be available before deleting the zone.");
+  if(spots.zoneHasOpenReports(zoneId)||spots.zoneHasOpenOccupancyAlerts(zoneId)||spots.zoneHasOpenCapacityAlerts(zoneId))
+   throw conflict("Resolve the zone's open reports and alerts before deleting it.");
+  for(var spot:currentSpots) {
+   var label="Spot "+spot.getCode();
+   if(spot.getOperationalStatus()!=OperationalStatus.ACTIVE)
+    throw conflict(label+" is inactive. Check its activation in Billing.");
+   var physical=occupancy.physicalOccupancy(spot.getId());
+   if("OCCUPIED".equals(physical)) throw conflict(label+" is occupied according to its sensor.");
+   if(!"AVAILABLE".equals(physical)) {
+    var reason=Objects.toString(occupancy.reading(spot.getId()).reason(),"");
+    throw conflict(label+switch(reason) {
+     case "NO_ACTIVE_SENSOR" -> " has no active sensor. Verify the sensor assignment.";
+     case "TENANT_SUBSCRIPTION_NOT_ACTIVE" -> " is unavailable because the parking subscription is inactive.";
+     case "SENSOR_HEALTH","NO_READING","STALE_READING","LOW_QUALITY" ->
+      " has no reliable sensor reading. Check the sensor before deleting the zone.";
+     default -> " is unavailable. Check its status in Live Occupancy.";
+    });
+   }
+  }
   if(!currentSpots.isEmpty()) payments.prepareSpotAddition(actor,tenantId,zoneId);
   currentSpots.forEach(ParkingSpot::retireFromFloorPlan);
   payments.billSpotAdditions(actor,List.of(),currentSpots);

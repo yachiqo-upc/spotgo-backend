@@ -471,12 +471,21 @@ class ParkingInfrastructureTest {
  @Test void deletesOnlyAvailableZonesAndKeepsTheirDatabaseHistory() throws Exception {
   var path="/api/v1/parking-zones/"+zone.getId();
   assertEquals(403,request("DELETE",path,null,driverAuth.accessToken()).statusCode());
+  jdbc.update("UPDATE parking_spots SET operational_status='MAINTENANCE' WHERE spot_id=?",spot.getId());
+  var maintenance=request("DELETE",path,null,adminAuth.accessToken());
+  assertEquals(409,maintenance.statusCode());
+  assertTrue(maintenance.body().contains(spot.getCode()+" is under maintenance"));
+  jdbc.update("UPDATE parking_spots SET operational_status='ACTIVE' WHERE spot_id=?",spot.getId());
   doReturn("OCCUPIED").when(occupancy).physicalOccupancy(spot.getId());
-  assertEquals(409,request("DELETE",path,null,adminAuth.accessToken()).statusCode());
+  var occupied=request("DELETE",path,null,adminAuth.accessToken());
+  assertEquals(409,occupied.statusCode());
+  assertTrue(occupied.body().contains(spot.getCode()+" is occupied"));
   doReturn("AVAILABLE").when(occupancy).physicalOccupancy(spot.getId());
   doReturn("AVAILABLE").when(occupancy).physicalOccupancy(second.getId());
   var reservation=reserve();
-  assertEquals(409,request("DELETE",path,null,adminAuth.accessToken()).statusCode());
+  var booked=request("DELETE",path,null,adminAuth.accessToken());
+  assertEquals(409,booked.statusCode());
+  assertTrue(booked.body().contains(spot.getCode()+" is held while a reservation payment is pending"));
   jdbc.update("UPDATE reservations SET status='CANCELLED' WHERE reservation_id=?",reservation.getId());
   assertEquals(204,request("DELETE",path,null,adminAuth.accessToken()).statusCode());
   assertTrue(queries.zones(admin,tenant.getId()).isEmpty());
