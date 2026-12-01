@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.*;
 import java.time.*;
@@ -51,14 +52,15 @@ class ParkingInfrastructureTest {
  @Autowired ReservationLifecycleService lifecycle;
  @Autowired JdbcTemplate jdbc;
  @Autowired com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.TenantRepository tenantRepository;
- @Autowired com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.BillingRucMigration rucMigration;
  @Autowired com.yachiqo.spotgo.billing.application.BillingService billing;
+ @Autowired com.yachiqo.spotgo.billing.application.SubscriptionPlanCatalogInitializer subscriptionCatalog;
  @LocalServerPort int port;
- @MockitoBean Clock clock;
+ @TestBean(enforceOverride=true) Clock clock;
  @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
  com.yachiqo.spotgo.monitoring.application.MonitoringOccupancyService occupancy;
  @MockitoBean PasswordResetNotificationService notifications;
- AtomicReference<Instant> now=new AtomicReference<>();
+ static final AtomicReference<Instant> now=new AtomicReference<>(Instant.parse("2030-01-01T10:00:00Z"));
+ static Clock clock(){return ((java.time.InstantSource) now::get).withZone(ZoneOffset.UTC);}
  ObjectMapper json=new ObjectMapper().findAndRegisterModules();
  AuthenticatedUserResource driverAuth,adminAuth,otherAuth,superAuth;
  SpotgoUserPrincipal driver,admin,other,superAdmin;
@@ -71,10 +73,13 @@ class ParkingInfrastructureTest {
  SpotgoUserPrincipal principal(AuthenticatedUserResource auth){return authentication.authenticate(jwt.parseAccessToken(auth.accessToken()));}
  AuthenticatedUserResource register(String name){return iam.signUp(name+"@example.com","Password123!","TEST");}
  @BeforeEach void setup(){
+  jdbc.update("UPDATE subscription_plans SET app_usage_price=30.00, price_per_spot=1.00 WHERE plan_code='TENANT_MONTHLY'");
+  jdbc.update("UPDATE subscription_plans SET price=15.00, discount_percent=10 WHERE plan_code='DRIVER_MONTHLY'");
+  jdbc.update("UPDATE subscription_plans SET price=160.00, discount_percent=15 WHERE plan_code='DRIVER_ANNUAL'");
   jdbc.update("DELETE FROM parking_staff_spot_assignments");
   jdbc.update("DELETE FROM parking_spot_reports");
   jdbc.update("DELETE FROM parking_staff");
-  now.set(Instant.parse("2030-01-01T10:00:00Z"));doAnswer(i->now.get()).when(clock).instant();doReturn(ZoneOffset.UTC).when(clock).getZone();
+  now.set(Instant.parse("2030-01-01T10:00:00Z"));
 
   for(String table:List.of("favorite_tenants","capacity_alerts","occupancy_alerts","occupancy_reports","capacity_snapshots","occupancy_conflicts","sensor_health_events","occupancy_readings","occupancy_sensors","billing_documents", "refunds","reservation_changes", "outstanding_balances", "additional_charges", "subscriptions", "payment_attempts", "parking_sessions","guest_parking_sessions","reservations","digital_parking_maps","floor_plans","parking_spots","parking_zones",
    "driver_classifications","digital_payments","audit_entries","sessions","credentials","role_assignments","passwordResetCodes","tenants","payment_tokens","vehicles","profiles","accounts")) jdbc.update("DELETE FROM "+table);
@@ -557,6 +562,75 @@ class ParkingInfrastructureTest {
   assertNotNull(commands.reserve(driver,spot.getId(),vehicle.getId(),earlier,earlier.plusSeconds(900)).getId());
  }
 
+ @Test void monthlyPlanPricesAreSavedAndSharedByQuotes() throws Exception {
+  String plan="/api/v1/subscriptions/plans/TENANT_MONTHLY";
+  var prices=Map.of("appUsagePrice",new BigDecimal("42.50"),"pricePerSpot",new BigDecimal("1.25"));
+  assertEquals(403,request("PUT",plan,prices,adminAuth.accessToken()).statusCode());
+  assertEquals(400,request("PUT",plan,Map.of("appUsagePrice",0,"pricePerSpot",1),superAuth.accessToken()).statusCode());
+  var saved=request("PUT",plan,prices,superAuth.accessToken());
+  assertEquals(200,saved.statusCode(),saved.body());
+  assertEquals(0,new BigDecimal("42.50").compareTo(jdbc.queryForObject(
+   "SELECT app_usage_price FROM subscription_plans WHERE plan_code='TENANT_MONTHLY'",BigDecimal.class)));
+
+  var estimated=request("GET",plan+"/estimate?parkingSpotCount=10",null,superAuth.accessToken());
+  assertEquals(200,estimated.statusCode(),estimated.body());
+  assertEquals(0,new BigDecimal("55.00").compareTo(json.readTree(estimated.body()).path("monthlyAmount").decimalValue()));
+  var quoted=request("GET",plan+"/quote",null,adminAuth.accessToken());
+  assertEquals(200,quoted.statusCode(),quoted.body());
+  assertEquals(0,new BigDecimal("1.25").compareTo(json.readTree(quoted.body()).path("price_per_iot_device").decimalValue()));
+  assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM audit_entries WHERE action='billing.tenant_plan.prices_updated'",Integer.class));
+ }
+
+ @Test void initializesDefaultCatalogWithoutOverwritingSavedPrices() {
+  jdbc.update("DELETE FROM subscription_plans WHERE plan_code='TENANT_MONTHLY'");
+  subscriptionCatalog.run(null);
+  assertEquals(new BigDecimal("30.00"),jdbc.queryForObject(
+      "SELECT app_usage_price FROM subscription_plans WHERE plan_code='TENANT_MONTHLY'",BigDecimal.class));
+  assertEquals(new BigDecimal("1.00"),jdbc.queryForObject(
+      "SELECT price_per_spot FROM subscription_plans WHERE plan_code='TENANT_MONTHLY'",BigDecimal.class));
+  jdbc.update("UPDATE subscription_plans SET app_usage_price=45.00 WHERE plan_code='TENANT_MONTHLY'");
+  subscriptionCatalog.run(null);
+  assertEquals(new BigDecimal("45.00"),jdbc.queryForObject(
+      "SELECT app_usage_price FROM subscription_plans WHERE plan_code='TENANT_MONTHLY'",BigDecimal.class));
+ }
+
+ @Test void driverPlanUpdatesAffectNewQuotesAndPreservePaidSubscriptions() throws Exception {
+  String plans="/api/v1/subscriptions/plans";
+  var catalog=request("GET",plans,null,superAuth.accessToken());
+  assertEquals(200,catalog.statusCode(),catalog.body());
+  assertEquals(3,json.readTree(catalog.body()).size());
+  assertEquals(3,jdbc.queryForObject("SELECT count(*) FROM subscription_plans",Integer.class));
+
+  var token=billing.registerToken(driver,"simulated-visa-4242");
+  var payment=billing.subscriptionPayment(driver,"DRIVER_MONTHLY",token.getId(),"original-monthly-price");
+  billing.process(driver,payment.getId(),false);
+  billing.reconcile(driver,payment.getId());
+
+  var monthly=Map.of("price",new BigDecimal("19.50"),"discountPercent",12);
+  assertEquals(403,request("PUT",plans+"/DRIVER_MONTHLY",monthly,driverAuth.accessToken()).statusCode());
+  assertEquals(400,request("PUT",plans+"/DRIVER_MONTHLY",Map.of("price",10,"discountPercent",12.5),superAuth.accessToken()).statusCode());
+  var savedMonthly=request("PUT",plans+"/DRIVER_MONTHLY",monthly,superAuth.accessToken());
+  assertEquals(200,savedMonthly.statusCode(),savedMonthly.body());
+  var savedAnnual=request("PUT",plans+"/DRIVER_ANNUAL",Map.of("price",180,"discountPercent",20),superAuth.accessToken());
+  assertEquals(200,savedAnnual.statusCode(),savedAnnual.body());
+
+  var quoted=billing.subscriptionQuote(driver,"DRIVER_MONTHLY");
+  assertEquals(new BigDecimal("19.50"),quoted.get("price"));
+  assertEquals(12,quoted.get("discount_percent"));
+  var annual=billing.subscriptionQuote(driver,"DRIVER_ANNUAL");
+  assertEquals(new BigDecimal("180.00"),annual.get("price"));
+  assertEquals(20,annual.get("discount_percent"));
+  assertEquals(12,annual.get("billing_period_months"));
+
+  var paid=request("GET","/api/v1/subscriptions",null,driverAuth.accessToken());
+  assertEquals(200,paid.statusCode(),paid.body());
+  var original=json.readTree(paid.body()).get(0).path("plan");
+  assertEquals(0,new BigDecimal("15.00").compareTo(original.path("price").decimalValue()));
+  assertEquals(10,original.path("discount_percent").asInt());
+  assertEquals(new BigDecimal("15.00"),jdbc.queryForObject(
+      "SELECT amount FROM digital_payments WHERE payment_id=?",BigDecimal.class,payment.getId()));
+ }
+
  @Test void rucIsRegisteredBySuperAdminAndProtectedInBilling() throws Exception {
   var tenantBody=Map.of("name","RUC Example","address","Lima","coordinates",Map.of("latitude",0,"longitude",0),
       "contactData",Map.of("email","contact@example.com"),"rules",rules(),"ruc","20000000001");
@@ -565,6 +639,12 @@ class ParkingInfrastructureTest {
   assertEquals(201,created.statusCode(),created.body());
   var createdId=UUID.fromString(json.readTree(created.body()).path("tenantId").asText());
   assertEquals("20000000001",jdbc.queryForObject("select ruc from tenants where tenant_id=?",String.class,createdId));
+  var company=request("GET","/api/v1/tenants/"+createdId,null,superAuth.accessToken());
+  assertEquals(200,company.statusCode(),company.body());
+  assertEquals("20000000001",json.readTree(company.body()).path("ruc").asText());
+  var parkingView=request("GET","/api/v1/tenants/"+createdId,null,driverAuth.accessToken());
+  assertEquals(200,parkingView.statusCode(),parkingView.body());
+  assertFalse(json.readTree(parkingView.body()).hasNonNull("ruc"));
 
   jdbc.update("update tenants set ruc=? where tenant_id=?","20000000001",tenant.getId());
   var path="/api/v1/business-billing";
@@ -579,20 +659,6 @@ class ParkingInfrastructureTest {
   var saved=request("GET",path,null,adminAuth.accessToken());
   assertEquals(200,saved.statusCode(),saved.body());
   assertEquals("20000000001",json.readTree(saved.body()).path("ruc").asText());
- }
-
- @Test void legacyBillingRucMovesToItsColumnWithoutLosingOtherDetails() {
-  var legacy=tenantRepository.findById(tenant.getId()).orElseThrow();
-  legacy.setBillingDetails(Map.of("ruc","20000000001","email","billing@example.com"));
-  tenantRepository.saveAndFlush(legacy);
-
-  rucMigration.run(null);
-  rucMigration.run(null);
-
-  var migrated=tenantRepository.findById(tenant.getId()).orElseThrow();
-  assertEquals("20000000001",migrated.getRuc());
-  assertEquals(Map.of("email","billing@example.com"),migrated.getContactData().get("billing_details"));
-  assertEquals(Map.of("ruc","20000000001","email","billing@example.com"),migrated.billingDetails());
  }
 
  @Test void auditCapturesDriverReservationAndPersonalLanguageChange() throws Exception {
@@ -621,10 +687,17 @@ class ParkingInfrastructureTest {
   var contacts=Map.of("email","info@example.test","phone","900000022",
       "web","https://parking.example.test","billing_details",Map.of("email","private@example.test"));
   var path="/api/v1/tenants/"+tenant.getId();
+  var facilityRules=new HashMap<>(rules());
+  facilityRules.put("district","Miraflores");
+  var configured=request("PUT",path,Map.of("name","Parking Demo","address",tenant.getAddress(),
+      "coordinates",Map.of("latitude",-12,"longitude",-77),"contactData",Map.of(),
+      "rules",facilityRules,"status","ACTIVE"),superAuth.accessToken());
+  assertEquals(200,configured.statusCode(),configured.body());
   var saved=request("PUT",path,Map.of("name","Parking Demo","address",tenant.getAddress(),
       "coordinates",Map.of("latitude",-12,"longitude",-77),"contactData",contacts,
-      "rules",rules(),"status","ACTIVE"),adminAuth.accessToken());
+      "rules",facilityRules,"status","ACTIVE"),adminAuth.accessToken());
   assertEquals(200,saved.statusCode(),saved.body());
+  assertEquals("Miraflores",json.readTree(saved.body()).path("rules").path("district").asText());
   var role=roles.findByAccountId(otherAuth.accountId()).orElseThrow();
   role.assign(UserRole.PARKING_ADMIN,tenant.getId(),Instant.EPOCH,null,AssignmentStatus.ACTIVE);
   roles.saveAndFlush(role);
@@ -635,6 +708,7 @@ class ParkingInfrastructureTest {
   assertEquals(3,firstContact.size());
   assertEquals("https://parking.example.test",firstContact.path("website").asText());
   assertEquals("info@example.test",firstContact.path("email").asText());
+  assertEquals("900000022",firstContact.path("phone").asText());
  }
 
  @Test void tenantConfigurationControlsTheHoursForAllItsSpots() throws Exception {

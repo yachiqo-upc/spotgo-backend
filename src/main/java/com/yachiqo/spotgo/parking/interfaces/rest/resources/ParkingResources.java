@@ -28,8 +28,13 @@ public final class ParkingResources {
  public record EntryBody(@NotNull UUID reservationId) {}
  public record GuestBody(@NotNull UUID spotId,@NotBlank String manualPlate,@NotNull PhysicalPaymentMethod physicalPaymentMethod) {}
  public record GuestExitBody(boolean physicalPaymentConfirmed) {}
- public record TenantView(UUID tenantId,String name,TenantStatus status,Map<String,Object> coordinates,String address,Map<String,Object> contactData,Map<String,Object> rules,Instant createdAt,Instant updatedAt) {
-  public static TenantView of(Tenant t){return new TenantView(t.getId(),t.getName(),t.getStatus(),t.getCoordinates(),t.getAddress(),t.publicContactData(),t.getRules(),t.getCreatedAt(),t.getUpdatedAt());}
+ public record TenantView(UUID tenantId,String name,TenantStatus status,Map<String,Object> coordinates,String address,Map<String,Object> contactData,Map<String,Object> rules,Instant createdAt,Instant updatedAt,
+  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String ruc) {
+  public static TenantView of(Tenant t){return of(t,false);}
+  public static TenantView of(Tenant t,boolean includeRuc){
+   return new TenantView(t.getId(),t.getName(),t.getStatus(),t.getCoordinates(),t.getAddress(),t.publicContactData(),
+    t.getRules(),t.getCreatedAt(),t.getUpdatedAt(),includeRuc?t.getRuc():null);
+  }
  }
  public record ZoneView(UUID zoneId,UUID tenantId,String name,Map<String,Object> location,String colorCode,Set<DriverProfileType> allowedProfileTypes,ZoneStatus status,Instant createdAt,Instant updatedAt) {
   public static ZoneView of(ParkingZone z){return new ZoneView(z.getId(),z.getTenantId(),z.getName(),z.getLocation(),z.getColorCode(),z.getAllowedProfileTypes(),z.getStatus(),z.getCreatedAt(),z.getUpdatedAt());}

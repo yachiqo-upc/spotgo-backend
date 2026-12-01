@@ -35,6 +35,7 @@ public class AuditEntriesController {
                                @Pattern(regexp="en-US|es-419") String after) {}
 
     @GetMapping("/parking")
+    @Operation(summary = "View my parking activity", description = "Returns a page of operational and authentication events for the assigned parking tenant.")
     @PreAuthorize("hasRole('PARKING_ADMIN')")
     public ParkingHistory parking(@AuthenticationPrincipal SpotgoUserPrincipal actor,
                                   @RequestParam(defaultValue="0") int page,
@@ -46,6 +47,7 @@ public class AuditEntriesController {
     }
 
     @PostMapping("/language")
+    @Operation(summary = "Record an application language change", description = "Records a change between supported application locales for the authenticated account.")
     @PreAuthorize("isAuthenticated()")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void language(@AuthenticationPrincipal SpotgoUserPrincipal actor, @Valid @RequestBody LocaleChange change) {
@@ -55,9 +57,17 @@ public class AuditEntriesController {
                     actor.getTenantId()==null ? "Driver" : "Parking Admin",
                     Map.of("before",change.before(),"after",change.after()));
     }
+    @GetMapping("/actions")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Operation(summary = "List audit action filters",
+            description = "Returns distinct action codes for the administration panel, excluding routine session actions and appended target IDs.")
+    public List<String> actions(@AuthenticationPrincipal SpotgoUserPrincipal actor) {
+        return service.auditActions(actor);
+    }
+
     @GetMapping
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    @Operation(summary = "View audit events", description = "Available to SUPER_ADMIN only. accountId is an optional account filter. A NULL accountId means the event could not be associated with an account. page must be at least 0 and size must be between 1 and 100.")
+    @Operation(summary = "View audit events", description = "Available to SUPER_ADMIN only. accountId, action, and result are optional filters. Routine session actions are omitted. A NULL accountId means the event could not be associated with an account. page must be at least 0 and size must be between 1 and 100.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Paginated security events."),
         @ApiResponse(responseCode = "400", description = "Invalid UUID or pagination parameters.", content = @Content),
@@ -65,8 +75,11 @@ public class AuditEntriesController {
         @ApiResponse(responseCode = "403", description = "SUPER_ADMIN is required.", content = @Content)
     })
     public Page<AuditEntryResource> list(@AuthenticationPrincipal SpotgoUserPrincipal actor,
-            @RequestParam(required = false) UUID accountId, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) UUID accountId,
+            @RequestParam(required = false) String action,
+            @RequestParam(required = false) String result,
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return service.audit(actor, accountId, page, size).map(AuditEntryResource::from);
+        return service.audit(actor, accountId, action, result, page, size).map(AuditEntryResource::from);
     }
 }

@@ -43,6 +43,7 @@ public class ReservationsController {
    return queries.reservationChanges(actor,reservationId).stream().map(ReservationChangeView::of).toList();
   }
   @GetMapping("/{reservationId}/operator-details") @PreAuthorize("hasRole('PARKING_ADMIN')")
+  @Operation(summary="View operator details for a reservation", description="Returns the reservation details available to Parking Admin for their assigned tenant.")
   public ParkingQueryServiceImpl.ReservationOperatorDetails operatorDetails(
       @AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID reservationId) {
    return queries.reservationOperatorDetails(actor,reservationId);

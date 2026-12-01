@@ -31,14 +31,14 @@ public class ParkingZonesController {
 
  @GetMapping @Operation(summary="List accessible zones for a tenant", description = "Returns zones for the requested tenant. DRIVER sees only zones allowing the driver's tenant-specific profile type (PRIVATE when no explicit classification exists); PARKING_ADMIN is limited to the assigned tenant; SUPER_ADMIN can inspect any tenant.")
  public List<ZoneView> list(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID tenantId){return queries.zones(actor,tenantId).stream().map(ZoneView::of).toList();}
- @PostMapping @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="Reject zone creation without a floor plan")
+ @PostMapping @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="Reject zone creation without a floor plan", description="Returns a conflict and directs Parking Admin to publish a floor plan with detected spots to create the zone.")
  public ZoneView create(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID tenantId,@Valid @RequestBody ZoneBody body) {
   commands.admin(actor,tenantId);
   throw ParkingCommandServiceImpl.conflict("Publish a floor plan with detected spots to create a zone.");
  }
 
  @DeleteMapping("/{zoneId}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasRole('PARKING_ADMIN')")
- @Operation(summary="Archive an available parking zone")
+ @Operation(summary="Archive an available parking zone", description="Archives a zone in the assigned tenant after checking that its spots are available and it has no open alerts, reports, employee assignments or active parking activity.")
  public void delete(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID zoneId) {
   commands.archiveZone(actor,zoneId);
  }

@@ -6,7 +6,6 @@ import org.hibernate.type.SqlTypes;
 import com.yachiqo.spotgo.parking.domain.model.valueobjects.*;
 import com.yachiqo.spotgo.billing.domain.model.aggregates.PaymentToken;
 import java.time.Instant;
-import java.net.URI;
 import java.util.*;
 import java.math.BigDecimal;
 import static com.yachiqo.spotgo.parking.domain.model.valueobjects.ParkingValues.*;
@@ -47,13 +46,6 @@ public class Tenant {
  }
  public void update(String name,String address,Map<String,Object> coordinates,Map<String,Object> contactData,Map<String,Object> rules,TenantStatus status) {
   var updatedContactData = contactDetails(object(contactData));
-  if (updatedContactData.containsKey("website")) {
-   var website = URI.create((String) updatedContactData.get("website"));
-   if (website.getHost() == null || website.getUserInfo() != null
-       || !("https".equalsIgnoreCase(website.getScheme()) || "http".equalsIgnoreCase(website.getScheme()))) {
-    throw new IllegalArgumentException("Website must be an HTTP or HTTPS URL.");
-   }
-  }
   if (this.contactData != null && this.contactData.containsKey(BILLING_DETAILS)) {
    updatedContactData.put(BILLING_DETAILS, this.contactData.get(BILLING_DETAILS));
   }
@@ -73,14 +65,6 @@ public class Tenant {
   details.remove("ruc");
   if (ruc != null) details.put("ruc", ruc);
   return details;
- }
-
- public void migrateLegacyBillingRuc() {
-  var details = storedBillingDetails();
-  if (!(details.get("ruc") instanceof String legacy) || !legacy.matches("[0-9]{11}")) return;
-  if (ruc == null) ruc = legacy;
-  details.remove("ruc");
-  setBillingDetails(details);
  }
 
  private Map<String, Object> storedBillingDetails() {

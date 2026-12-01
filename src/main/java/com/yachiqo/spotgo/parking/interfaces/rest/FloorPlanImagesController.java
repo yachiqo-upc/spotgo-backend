@@ -42,7 +42,7 @@ public class FloorPlanImagesController {
                        List<Map<String,Object>> elements, ParkingPaymentGateway.SpotBillingResult billing) {}
 
     @PostMapping("/preview")
-    @Operation(summary="Detect spot rectangles in a PNG or JPEG floor plan")
+    @Operation(summary="Detect spot rectangles in a PNG or JPEG floor plan", description="Parses the uploaded image and returns candidate parking spot rectangles for review.")
     public FloorPlanDetector.Detection preview(@Valid @RequestBody PreviewBody body) {
         return detector.detect(body.image());
     }
@@ -51,20 +51,21 @@ public class FloorPlanImagesController {
             @NotNull @Size(min=1,max=250) Map<String, Object> spotTypes) {}
 
     @PutMapping("/zones/{zoneId}/spot-types")
+    @Operation(summary="Update published parking spot types", description="Changes the types of selected spots in the published plan after checking the expected version.")
     public void updateSpotTypes(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID zoneId,
                                 @Valid @RequestBody SpotTypesBody body) {
         parking.updatePublishedSpotTypes(actor, zoneId, body.expectedVersion(), labels(body.spotTypes()));
     }
 
     @GetMapping("/current")
-    @Operation(summary="Get the currently published floor plan and its parking spot geometry")
+    @Operation(summary="Get the currently published floor plan and its parking spot geometry", description="Returns the published plan and spot geometry for the requested zone.")
     public ResponseEntity<View> current(@AuthenticationPrincipal SpotgoUserPrincipal actor, @RequestParam UUID zoneId) {
         return parking.currentFloorPlan(actor,zoneId).map(plan->ResponseEntity.ok(view(plan)))
                 .orElseGet(()->ResponseEntity.noContent().build());
     }
 
     @GetMapping("/{floorPlanId}/image")
-    @Operation(summary="Download an uploaded floor plan image for a zone in my tenant")
+    @Operation(summary="Download an uploaded floor plan image for a zone in my tenant", description="Returns the source image of the requested floor plan when it belongs to the assigned tenant.")
     public ResponseEntity<byte[]> image(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID floorPlanId) {
         var plan=parking.plan(floorPlanId);
         parking.admin(actor,parking.zone(plan.getZoneId()).getTenantId());
@@ -74,7 +75,7 @@ public class FloorPlanImagesController {
     }
 
     @PostMapping("/publish-image")
-    @Operation(summary="Publish a detected map and reconcile its parking spots in one transaction")
+    @Operation(summary="Publish a detected map and reconcile its parking spots in one transaction", description="Publishes the uploaded plan and reconciles its detected spots against the current layout.")
     public View publish(@AuthenticationPrincipal SpotgoUserPrincipal actor, @Valid @RequestBody PublishBody body) {
         if(body.zoneId()!=null)parking.admin(actor,parking.zone(body.zoneId()).getTenantId());
         var zone=body.newZone();

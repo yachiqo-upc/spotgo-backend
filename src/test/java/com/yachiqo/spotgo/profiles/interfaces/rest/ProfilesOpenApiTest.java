@@ -98,7 +98,7 @@ class ProfilesOpenApiTest {
                 operationCount++;
             }
         }
-        assertEquals(127, operationCount);
+        assertEquals(144, operationCount);
     }
 
     @Test void unauthenticatedProfileRequestMatchesDocumented401() throws Exception {

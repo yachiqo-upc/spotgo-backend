@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.*;
 import org.springframework.security.access.AccessDeniedException;
@@ -36,7 +37,8 @@ import static org.mockito.Mockito.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
  "spring.datasource.url=jdbc:h2:mem:billing-integration;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;NON_KEYWORDS=VALUE,HOUR,ROWNUM,DAY",
- "app.parking.lock-cleanup-ms=3600000"
+ "app.parking.lock-cleanup-ms=3600000", "app.monitoring.health-check-ms=3600000",
+ "app.billing.period-cleanup-ms=3600000", "app.billing.reservation-refund-check-ms=3600000"
 })
 @ActiveProfiles("test")
 class BillingIntegrationTest {
@@ -46,9 +48,25 @@ class BillingIntegrationTest {
   @Autowired ReservationRepository reservations;@Autowired ReservationChangeRepository reservationChanges;@Autowired DigitalPaymentRepository payments;@Autowired PaymentAttemptRepository attempts;
  @Autowired OutstandingBalanceRepository balances;@Autowired AdditionalChargeRepository charges;@Autowired SubscriptionRepository subscriptions;
  @Autowired RefundRepository refunds;@Autowired BillingDocumentRepository documents;@Autowired JdbcTemplate jdbc;
- @MockitoBean PaymentProvider provider;@MockitoBean SubscriptionPlans plans;@MockitoBean Clock clock;
+ @MockitoBean PaymentProvider provider;@MockitoBean SubscriptionPlans plans;
+ @TestBean(enforceOverride=true) Clock clock;
  @MockitoBean PasswordResetNotificationService notifications;@LocalServerPort int port;
- AtomicReference<Instant> now=new AtomicReference<>();
+ private static final Instant TEST_START=Instant.parse("2030-01-01T10:00:00Z");
+ static MutableClock clock(){return new MutableClock(new AtomicReference<>(TEST_START),ZoneOffset.UTC);}
+ static final class MutableClock extends Clock {
+  private final AtomicReference<Instant> now;
+  private final ZoneId zone;
+
+  MutableClock(AtomicReference<Instant> now,ZoneId zone) {
+   this.now=now;
+   this.zone=zone;
+  }
+
+  @Override public Instant instant(){return now.get();}
+  @Override public ZoneId getZone(){return zone;}
+  @Override public Clock withZone(ZoneId zone){return new MutableClock(now,zone);}
+ }
+ AtomicReference<Instant> now;
  AtomicReference<PaymentStatus> outcome=new AtomicReference<>();
  AuthenticatedUserResource driverAuth,otherAuth,adminAuth,superAuth;
  SpotgoUserPrincipal driver,other,admin,superAdmin;Tenant tenant;ParkingSpot spot,second;Vehicle vehicle,otherVehicle;
@@ -59,8 +77,7 @@ class BillingIntegrationTest {
  AuthenticatedUserResource register(String name){return iam.signUp(name+"@example.com","Password123!","TEST");}
  SpotgoUserPrincipal actor(AuthenticatedUserResource auth){return authentication.authenticate(jwt.parseAccessToken(auth.accessToken()));}
  @BeforeEach void setup(){
-  now.set(Instant.parse("2030-01-01T10:00:00Z"));outcome.set(PaymentStatus.APPROVED);
-  when(clock.instant()).thenAnswer(i->now.get());when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+  now=((MutableClock)clock).now;now.set(TEST_START);outcome.set(PaymentStatus.APPROVED);
    for(String table:List.of("capacity_alerts","occupancy_alerts","occupancy_reports","capacity_snapshots","occupancy_conflicts","sensor_health_events","occupancy_readings","occupancy_sensors","billing_documents","refunds","reservation_changes","outstanding_balances","additional_charges","subscriptions","payment_attempts",
     "parking_sessions","guest_parking_sessions","reservations","digital_parking_maps","floor_plans","parking_spots","parking_zones",
    "driver_classifications","digital_payments","audit_entries","sessions","credentials","role_assignments","passwordResetCodes","tenants","payment_tokens","vehicles","profiles","accounts"))jdbc.update("DELETE FROM "+table);
@@ -388,8 +405,9 @@ class BillingIntegrationTest {
   outcome.set(PaymentStatus.REJECTED);billing.process(driver,p.getId(),false);assertEquals(0,subscriptions.count());
  }
  @Test void reconcilingSpotAdjustmentApprovesPaymentAndActivatesSpot(){
-  var catalog=new SubscriptionPlans();
-  when(plans.get("TENANT_MONTHLY")).thenReturn(catalog.get("TENANT_MONTHLY"));
+  var catalog=new SubscriptionPlans(org.mockito.Mockito.mock(SubscriptionPlanPricingRepository.class), org.mockito.Mockito.mock(com.yachiqo.spotgo.iam.application.OperationalAuditService.class));
+  var monthlyPlan=catalog.get("TENANT_MONTHLY");
+  when(plans.get("TENANT_MONTHLY")).thenReturn(monthlyPlan);
   when(plans.snapshotForTenant(anyMap(),anyCollection())).thenAnswer(i->catalog.snapshotForTenant(i.getArgument(0),i.getArgument(1)));
   when(plans.isSpotPricedTenantPlan(anyMap())).thenAnswer(i->catalog.isSpotPricedTenantPlan(i.getArgument(0)));
   when(plans.licensedSpotIds(anyMap())).thenAnswer(i->catalog.licensedSpotIds(i.getArgument(0)));
@@ -431,6 +449,20 @@ class BillingIntegrationTest {
   assertNull(sub.getProfileId());assertEquals(tenant.getId(),sub.getTenantId());
   assertEquals(adminProfile.getId(),p.getProfileId());assertEquals(SubscriptionStatus.ACTIVE,sub.getStatus());
   assertThrows(AccessDeniedException.class,()->billing.subscriptionPayment(driver,"TENANT_TEST",token(driver).getId(),"wrong-plan"));
+ }
+ @Test void billingSummaryCountsOnlyApprovedPaymentsAndCompletedRefunds() throws Exception {
+  var payment=payReservation(reserve());
+  var completed=billing.requestRefund(admin,payment.getId(),new BigDecimal("2.50"),"summary-completed");
+  billing.processRefund(admin,completed.getId());
+  billing.requestRefund(admin,payment.getId(),new BigDecimal("1.00"),"summary-pending");
+  billing.subscriptionPayment(driver,"DRIVER_TEST",payment.getTokenId(),"summary-unapproved");
+
+  var summary=httpJson("GET","/api/v1/billing-summary",null,superAuth.accessToken(),200);
+  assertEquals("PEN",summary.path("currency").asText());
+  assertEquals(0,payment.getAmount().compareTo(summary.path("approvedPayments").decimalValue()));
+  assertEquals(0,new BigDecimal("2.50").compareTo(summary.path("completedRefunds").decimalValue()));
+  assertEquals(0,payment.getAmount().subtract(new BigDecimal("2.50")).compareTo(summary.path("netCollections").decimalValue()));
+  httpJson("GET","/api/v1/billing-summary",null,adminAuth.accessToken(),403);
  }
  @Test void cancelledSubscriptionKeepsHistoryAndRetakingCreatesAnotherRow(){
   var p=billing.subscriptionPayment(driver,"DRIVER_TEST",token(driver).getId(),"first-period");billing.process(driver,p.getId(),false);
@@ -607,6 +639,8 @@ class BillingIntegrationTest {
    });
    while(fields.hasNext()){
     String field=fields.next();var target=targets.get(field);if(target==null||target.equals(table))continue;
+    // Audit entries retain the historical tenant ID independently of the tenant record.
+    if(table.equals("audit_entries")&&field.equals("tenant_id"))continue;
     String targetColumn=field.equals("assigned_by")?"profile_id":field;
     assertEquals(target+"."+targetColumn,imported.get(field),table+"."+field+" necesita FK fisica");checked++;
    }
