@@ -476,8 +476,11 @@ class AuthenticationServiceTest {
         var driver = service.signIn("juan.driver@example.com", "Password123!", "TEST");
         assertEquals(UserRole.DRIVER, driver.role());
         assertEquals("Juan", profileService.current(principal(driver)).getFirstName());
-        assertEquals(3, accounts.count());
-        assertEquals(3, roles.count());
+        var mirafloresAdmin = service.signIn("miraflores.admin@example.com", "Password123!", "TEST");
+        assertEquals(UserRole.PARKING_ADMIN, mirafloresAdmin.role());
+        assertEquals(UUID.fromString("00000000-0000-4000-8000-000000000022"), principal(mirafloresAdmin).getTenantId());
+        assertEquals(4, accounts.count());
+        assertEquals(4, roles.count());
     }
 
     @Test void swaggerDocumentsIamRolesRefreshAndRevocationWithoutTheOldUsersController() throws Exception {

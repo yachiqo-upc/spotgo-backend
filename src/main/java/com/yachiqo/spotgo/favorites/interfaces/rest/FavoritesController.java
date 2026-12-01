@@ -25,7 +25,8 @@ public class FavoritesController {
     }
 
     @GetMapping
-    @Operation(summary = "List my favorite parking facilities")
+    @Operation(summary = "List my favorite parking facilities",
+            description = "Returns the tenant favorites saved by the authenticated Driver.")
     public List<FavoriteResource> list(@AuthenticationPrincipal SpotgoUserPrincipal actor) {
         return service.list(actor).stream().map(FavoriteResource::from).toList();
     }
@@ -42,7 +43,8 @@ public class FavoritesController {
 
     @DeleteMapping("/{favoriteId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Remove one of my favorite parking facilities")
+    @Operation(summary = "Remove one of my favorite parking facilities",
+            description = "Deletes the specified favorite from the authenticated Driver's list.")
     public void remove(
         @AuthenticationPrincipal SpotgoUserPrincipal actor,
         @PathVariable UUID favoriteId
