@@ -2,6 +2,7 @@ package com.yachiqo.spotgo.shared.infrastructure.persistence.jpa.seeder;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -117,8 +118,95 @@ public class DbSeeder implements CommandLineRunner {
                 else existing++;
             }
         }
+        restoreDemoFloorPlans(data, schema);
+        closeRetiredDemoAlerts(schema);
         log.info("SEED SUMMARY: {} JSON tables; {} compatible; {} new rows; {} already existed; {} skipped due to unavailable references.",
             data.size(), compatible, inserted, existing, skippedRows);
+    }
+
+    private void restoreDemoFloorPlans(JsonNode data, Map<String, Table> schema) throws Exception {
+        Table plans = schema.get("floor_plans");
+        Table maps = schema.get("digital_parking_maps");
+        Table spots = schema.get("parking_spots");
+        if (plans == null || maps == null || spots == null
+                || !plans.columns.keySet().containsAll(Set.of("image_content", "image_content_type"))) return;
+
+        for (JsonNode plan : data.path("floor_plans")) {
+            UUID planId = UUID.fromString(plan.path("floor_plan_id").asText());
+            UUID zoneId = UUID.fromString(plan.path("zone_id").asText());
+            String reference = plan.path("file_reference").asText();
+            int version = plan.path("version").asInt();
+            if (!reference.startsWith("demo://") || !plan.hasNonNull("image_content")) continue;
+            String demoPlan = "floor_plan_id=? AND zone_id=? AND version=? AND file_reference=? AND status='PUBLISHED'";
+            Boolean missingImage = jdbc.query(
+                "SELECT image_content IS NULL FROM " + plans.sqlName() + " WHERE " + demoPlan,
+                (org.springframework.jdbc.core.ResultSetExtractor<Boolean>)
+                    row -> row.next() ? row.getBoolean(1) : null,
+                planId, zoneId, version, reference);
+            if (missingImage == null) continue;
+
+            Map<String, String> codes = new HashMap<>();
+            jdbc.query("SELECT spot_id, code FROM " + spots.sqlName() + " WHERE zone_id=?",
+                (org.springframework.jdbc.core.RowCallbackHandler)
+                    row -> codes.put(row.getString("spot_id"), row.getString("code")), zoneId);
+            for (JsonNode fixture : data.path("digital_parking_maps")) {
+                if (!planId.toString().equals(fixture.path("floor_plan_id").asText())
+                        || fixture.path("version").asInt() != version) continue;
+                UUID mapId = UUID.fromString(fixture.path("map_id").asText());
+                String publishedMap = "map_id=? AND floor_plan_id=? AND version=? AND status='PUBLISHED'";
+                if (!missingImage) {
+                    String existing = jdbc.query("SELECT elements FROM " + maps.sqlName() + " WHERE " + publishedMap,
+                        (org.springframework.jdbc.core.ResultSetExtractor<String>)
+                            row -> row.next() ? row.getString(1) : null,
+                        mapId, planId, version);
+                    if (existing == null || !JSON.readTree(existing).isEmpty()) continue;
+                }
+                JsonNode elements = fixture.path("elements").deepCopy();
+                boolean allSpotsLinked = true;
+                for (JsonNode element : elements) {
+                    if (!"SPOT".equals(element.path("type").asText())) continue;
+                    String code = codes.get(element.path("spot_id").asText());
+                    if (code == null) {
+                        allSpotsLinked = false;
+                        break;
+                    }
+                    ((ObjectNode) element).put("code", code);
+                }
+                if (!allSpotsLinked) {
+                    log.warn("SEED DEMO PLAN SKIPPED: {} contains plazas missing from zone {}.", planId, zoneId);
+                    continue;
+                }
+                int updated = jdbc.update(
+                    "UPDATE " + maps.sqlName() + " SET elements=? WHERE " + publishedMap,
+                    statement -> {
+                        bind(statement, 1, maps.columns.get("elements"), elements, null);
+                        statement.setObject(2, mapId);
+                        statement.setObject(3, planId);
+                        statement.setInt(4, version);
+                    });
+                if (updated != 1) continue;
+                if (missingImage) try (var image = new ClassPathResource(plan.path("image_content").asText()).getInputStream()) {
+                    jdbc.update("UPDATE " + plans.sqlName() + " SET image_content=?, image_content_type=? WHERE "
+                            + demoPlan + " AND image_content IS NULL",
+                        image.readAllBytes(), plan.path("image_content_type").asText(),
+                        planId, zoneId, version, reference);
+                }
+                log.info("SEED DEMO PLAN RESTORED: {}.", planId);
+            }
+        }
+    }
+
+    private void closeRetiredDemoAlerts(Map<String, Table> schema) {
+        Table alerts = schema.get("occupancy_alerts");
+        if (alerts == null || !alerts.columns.keySet().containsAll(
+                Set.of("alert_id", "alert_type", "status", "closed_at", "resolution_action"))) return;
+        jdbc.update("UPDATE " + alerts.sqlName()
+                + " SET status='CLOSED', closed_at=CURRENT_TIMESTAMP, resolution_action=?"
+                + " WHERE status IN ('OPEN', 'ACKNOWLEDGED') AND ((alert_id=? AND alert_type='OCCUPANCY_CONFLICT')"
+                + " OR (alert_id=? AND alert_type='SENSOR_FAILURE'))",
+            "Retired demonstration alert",
+            UUID.fromString("00000000-0000-4000-8000-000000000281"),
+            UUID.fromString("00000000-0000-4000-8000-000000000282"));
     }
 
     private Map<String, Table> inspectSchema() {
