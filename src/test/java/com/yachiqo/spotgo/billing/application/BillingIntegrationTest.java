@@ -570,6 +570,23 @@ class BillingIntegrationTest {
   assertThrows(BillingException.class,()->billing.issueDocument(admin,p.getId(),BillingDocumentType.ELECTRONIC_INVOICE,"00002","F001","Otra",Map.of("document_type","RUC","document_number","00000000000")));
   assertEquals(BillingDocumentStatus.VOID,billing.voidDocument(admin,doc.getId()).getStatus());
  }
+ @Test void driverHistoryListsOwnReceiptsAndInvoices() throws Exception {
+  var receiptPayment=payReservation(reserve());
+  var later=now.get().plusSeconds(7200);
+  var invoicePayment=payReservation(parking.reserve(driver,spot.getId(),vehicle.getId(),later,later.plusSeconds(3600)));
+  billing.issueDocument(admin,receiptPayment.getId(),BillingDocumentType.ELECTRONIC_RECEIPT,"00001","B001",
+   "Juan Demo",Map.of("document_type","DNI","document_number","00000000"));
+  billing.issueDocument(admin,invoicePayment.getId(),BillingDocumentType.ELECTRONIC_INVOICE,"00001","F001",
+   "Juan Demo",Map.of("document_type","RUC","document_number","00000000000"));
+  var path="/api/v1/billing-documents/mine";
+  var response=request("GET",path,null,driverAuth.accessToken());
+  assertEquals(200,response.statusCode(),response.body());
+  assertEquals(Set.of("ELECTRONIC_RECEIPT","ELECTRONIC_INVOICE"),
+   new HashSet<>(new ObjectMapper().readTree(response.body()).findValuesAsText("documentType")));
+  var other=request("GET",path,null,otherAuth.accessToken());
+  assertEquals(200,other.statusCode(),other.body());
+  assertEquals(0,new ObjectMapper().readTree(other.body()).size());
+ }
  @Test void swaggerShowsCurrentBillingAndNoOldControllers() throws Exception{
   var response=request("GET","/v3/api-docs/06-complete-backend",null,null);assertEquals(200,response.statusCode());var paths=new ObjectMapper().readTree(response.body()).path("paths");
   for(String path:List.of("payment-tokens","digital-payments","payment-attempts","subscriptions","additional-charges","outstanding-balances","refunds","billing-documents"))assertTrue(paths.has("/api/v1/"+path),path);

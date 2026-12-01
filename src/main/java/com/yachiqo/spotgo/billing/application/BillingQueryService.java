@@ -62,5 +62,8 @@ public class BillingQueryService {
   return new FinancialSummary(currency, collected, refunded, collected.subtract(refunded), outstandingTotal(actor));
  }
  public List<BillingDocument> documents(){return documents.findAll();}
+ public List<BillingDocument> myDocuments(SpotgoUserPrincipal actor) {
+  return documents.byPayingProfile(access.profile(actor).getId());
+ }
  public Optional<BillingDocument> document(SpotgoUserPrincipal actor,UUID payment){payment(actor,payment);return documents.byPayment(payment);}
 }

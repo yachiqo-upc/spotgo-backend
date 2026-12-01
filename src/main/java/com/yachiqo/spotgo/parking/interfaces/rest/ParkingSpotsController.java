@@ -31,6 +31,12 @@ public class ParkingSpotsController {
 
  @GetMapping @Operation(summary="List parking spots in an accessible zone", description = "Returns spots for the requested zone. Drivers can access only zones allowed for their tenant-specific profile type.")
  public List<SpotView> list(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID zoneId){return queries.spots(actor,zoneId).stream().map(SpotView::of).toList();}
+ @GetMapping("/{spotId}/timeline")
+ @Operation(summary="Read half-hour availability for one parking spot and date",description="Returns 48 booleans for consecutive half-hour intervals in America/Lima, starting at midnight. An optional reservation ID excludes only the reservation the caller is authorized to edit.")
+ public List<Boolean> timeline(@AuthenticationPrincipal SpotgoUserPrincipal actor, @PathVariable UUID spotId,
+   @RequestParam UUID zoneId, @RequestParam java.time.LocalDate date, @RequestParam(required=false) UUID reservationId) {
+  return queries.spotTimeline(actor,zoneId,spotId,date,reservationId);
+ }
  @GetMapping("/availability") @Operation(summary="Check availability for a time interval",description="Calculates availability from operational status, reservations, holds, and open parking sessions in a zone accessible to the caller. Drivers can query only zones allowed for their tenant-specific profile type. physicalOccupancy comes from Monitoring and can be AVAILABLE, OCCUPIED, or UNAVAILABLE. The current time requires AVAILABLE; a current observation does not guarantee future availability.")
  public List<ParkingQueryServiceImpl.Availability> availability(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID zoneId,@RequestParam Instant startAt,@RequestParam Instant endAt) {
   return queries.availability(actor,zoneId,startAt,endAt);

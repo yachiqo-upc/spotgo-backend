@@ -33,6 +33,11 @@ public class BillingDocumentsController {
  @Operation(summary="List billing documents across payments",description="Super administrators can read all registered electronic receipts and invoices.")
  public List<DocumentView> list(){return queries.documents().stream().map(DocumentView::of).toList();}
 
+ @GetMapping("/mine") @PreAuthorize("hasRole('DRIVER')")
+ @Operation(summary="List the driver's issued receipts and invoices",description="Returns the documents registered for the driver's own payments, including both electronic receipts and invoices, ordered by issue date.")
+ public List<DocumentView> mine(@AuthenticationPrincipal SpotgoUserPrincipal actor) {
+  return queries.myDocuments(actor).stream().map(DocumentView::of).toList();
+ }
  @GetMapping @Operation(summary="Get the billing document for an authorized payment", description = "Returns the billing document associated with paymentId when the caller is authorized to view that payment.")
  public DocumentView get(@AuthenticationPrincipal SpotgoUserPrincipal actor,@RequestParam UUID paymentId){return DocumentView.of(queries.document(actor,paymentId).orElseThrow(()->BillingService.missing("Billing document")));}
  @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('PARKING_ADMIN','SUPER_ADMIN')") @Operation(summary="Register an issued billing document",description="The issuer provides the series and number. ELECTRONIC_RECEIPT requires an 8-digit DNI; ELECTRONIC_INVOICE requires an 11-digit RUC. Each payment can have one document, and each number must be unique within its series. This does not create an external tax document.")

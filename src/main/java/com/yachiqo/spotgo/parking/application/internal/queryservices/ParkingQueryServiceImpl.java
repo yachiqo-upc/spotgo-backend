@@ -2,6 +2,7 @@ package com.yachiqo.spotgo.parking.application.internal.queryservices;
 import com.yachiqo.spotgo.parking.application.ParkingTariffs;
 import com.yachiqo.spotgo.parking.application.internal.commandservices.ParkingCommandServiceImpl;
 import com.yachiqo.spotgo.parking.domain.model.aggregates.*;
+import com.yachiqo.spotgo.parking.domain.model.valueobjects.*;
 import com.yachiqo.spotgo.parking.infrastructure.persistence.jpa.repositories.*;
 import com.yachiqo.spotgo.iam.infrastructure.security.SpotgoUserPrincipal;
 import com.yachiqo.spotgo.iam.domain.model.valueobjects.UserRole;
@@ -97,6 +98,58 @@ public class ParkingQueryServiceImpl {
    return new Availability(s.getId(),operational&&open&&!employeeAssigned&&!reported&&!blocked&&!observedBlock,reason,physical,
     physical.equals("UNAVAILABLE") ? reading.reason() : null);
   }).toList();
+ }
+ public List<Map<String,Object>> publishedSpotGeometry(SpotgoUserPrincipal actor, UUID zoneId) {
+  requireZoneAccess(actor, commands.zone(zoneId));
+  return plans.byZone(zoneId).stream().filter(p -> p.getStatus() == PublicationStatus.PUBLISHED)
+   .max(Comparator.comparingInt(FloorPlan::getVersion))
+   .flatMap(plan -> maps.byPlan(plan.getId()).stream().filter(m -> m.getStatus() == PublicationStatus.PUBLISHED)
+    .max(Comparator.comparingInt(DigitalParkingMap::getVersion)))
+   .map(map -> map.getElements().stream().filter(e -> "SPOT".equals(e.get("type")))
+    .map(e -> {
+     Map<String,Object> geometry = new LinkedHashMap<>();
+     for (var key : List.of("spot_id", "code", "x", "y", "width", "height")) {
+      if (e.containsKey(key)) geometry.put(key, e.get(key));
+     }
+     return geometry;
+    }).toList()).orElseGet(List::of);
+ }
+
+ public List<Boolean> spotTimeline(SpotgoUserPrincipal actor, UUID zoneId, UUID spotId,
+                                  LocalDate date, UUID editingReservation) {
+  var zone = commands.zone(zoneId);
+  requireZoneAccess(actor, zone);
+  var spot = spots.byZone(zoneId).stream()
+   .filter(s -> s.getId().equals(spotId) && !s.retiredFromFloorPlan())
+   .findFirst().orElseThrow(() -> ParkingCommandServiceImpl.missing("Parking spot"));
+  if (editingReservation != null && !reservation(actor, editingReservation).getSpotId().equals(spotId))
+   throw new IllegalArgumentException("The reservation belongs to another parking spot.");
+
+  var day = date.atStartOfDay(ZoneId.of("America/Lima")).toInstant();
+  var endOfDay = day.plus(Duration.ofDays(1));
+  var now = clock.instant();
+  var bookings = reservations.overlappingSpot(spotId, day, endOfDay).stream()
+   .filter(r -> !r.getId().equals(editingReservation) && r.blocks(now)).toList();
+  var changes = reservationChanges.overlapping(spotId, day, endOfDay,
+   ReservationChangeStatus.PENDING_PAYMENT).stream()
+   .filter(c -> !c.getReservationId().equals(editingReservation)).toList();
+  var employeeSchedules = spots.zoneEmployeeSchedules(zoneId).stream()
+   .filter(schedule -> schedule.spotId().equals(spotId)).toList();
+  boolean enabled = spot.getOperationalStatus() == OperationalStatus.ACTIVE
+   && zone.getStatus() == ZoneStatus.ACTIVE && zone.getTenant().getStatus() == TenantStatus.ACTIVE
+   && !spots.spotsWithOpenOperatorProblems(zoneId).contains(spotId)
+   && sessions.openSpot(spotId).isEmpty() && guests.openSpot(spotId).isEmpty();
+  List<Boolean> result = new ArrayList<>(48);
+  for (int slot = 0; slot < 48; slot++) {
+   var start = day.plus(Duration.ofMinutes(slot * 30L));
+   var end = start.plus(Duration.ofMinutes(30));
+   result.add(enabled && start.isAfter(now)
+    && ParkingTariffs.isOpen(zone.getTenant().getRules(), start, end)
+    && employeeSchedules.stream().noneMatch(schedule -> schedule.overlaps(start, end))
+    && bookings.stream().noneMatch(r -> r.getStartAt().isBefore(end) && r.getEndAt().isAfter(start))
+    && changes.stream().noneMatch(c -> c.getStartAt().isBefore(end) && c.getEndAt().isAfter(start)));
+  }
+  return result;
  }
  private DriverProfileType driverType(Profile profile,UUID tenantId) {
   return classifications.findByProfileIdAndTenantId(profile.getId(),tenantId)
