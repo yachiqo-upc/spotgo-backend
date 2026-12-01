@@ -71,7 +71,7 @@ public class TenantsController {
        RoleAssignmentResource.from(provisioned.roleAssignment(),clock.instant()),
        ProfileResource.from(provisioned.profile()));
  }
- @PutMapping("/{tenantId}") @PreAuthorize("hasRole('PARKING_ADMIN')") @Operation(summary="Update my tenant",description="Includes tariff rules in PEN. All required fields, including status, must be provided. Only the assigned tenant administrator can update the tenant.")
+ @PutMapping("/{tenantId}") @PreAuthorize("hasAnyRole('PARKING_ADMIN','SUPER_ADMIN')") @Operation(summary="Update a tenant",description="Parking administrators can update their assigned tenant. Only Super Admin can change the address or district.")
  public TenantView update(@AuthenticationPrincipal SpotgoUserPrincipal actor,@PathVariable UUID tenantId,@Valid @RequestBody TenantBody body) {
   if(body.status()==null)throw new IllegalArgumentException("status is required.");
   if(body.ruc()!=null)throw new org.springframework.security.access.AccessDeniedException("Only a Super Admin can register the RUC.");

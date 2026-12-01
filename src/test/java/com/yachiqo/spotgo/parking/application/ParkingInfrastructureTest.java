@@ -415,7 +415,7 @@ class ParkingInfrastructureTest {
   commands.updateSpot(admin,spot.getId(),"A-01","STANDARD",Map.of(),OperationalStatus.MAINTENANCE);
   assertThrows(ParkingException.class,this::reserve);
   commands.updateSpot(admin,spot.getId(),"A-01","STANDARD",Map.of(),OperationalStatus.ACTIVE);
-  commands.updateTenant(admin,tenant.getId(),"Demo","Demo",Map.of("latitude",0,"longitude",0),Map.of(),rules(),TenantStatus.SUSPENDED);
+  commands.updateTenant(superAdmin,tenant.getId(),"Demo","Demo",Map.of("latitude",0,"longitude",0),Map.of(),rules(),TenantStatus.SUSPENDED);
   assertThrows(ParkingException.class,this::reserve);
  }
  @Test void codesAreUniqueWithinZoneAndMayRepeatInOtherZones(){
@@ -621,7 +621,7 @@ class ParkingInfrastructureTest {
   var contacts=Map.of("email","info@example.test","phone","900000022",
       "web","https://parking.example.test","billing_details",Map.of("email","private@example.test"));
   var path="/api/v1/tenants/"+tenant.getId();
-  var saved=request("PUT",path,Map.of("name","Parking Demo","address","Lima",
+  var saved=request("PUT",path,Map.of("name","Parking Demo","address",tenant.getAddress(),
       "coordinates",Map.of("latitude",-12,"longitude",-77),"contactData",contacts,
       "rules",rules(),"status","ACTIVE"),adminAuth.accessToken());
   assertEquals(200,saved.statusCode(),saved.body());
@@ -642,9 +642,12 @@ class ParkingInfrastructureTest {
   updatedRules.put("district","Miraflores");
   updatedRules.put("coexistence_rules",List.of("Keep emergency access clear."));
   updatedRules.put("operating_hours",Map.of("opens_at_minutes",360,"closes_at_minutes",480));
-  var response=request("PUT","/api/v1/tenants/"+tenant.getId(),Map.of(
+  var path="/api/v1/tenants/"+tenant.getId();
+  var config=Map.of(
     "name","Parking Demo","address","Av. Larco, Miraflores","coordinates",Map.of("latitude",0,"longitude",0),
-    "contactData",Map.of(),"rules",updatedRules,"status","ACTIVE"),adminAuth.accessToken());
+    "contactData",Map.of(),"rules",updatedRules,"status","ACTIVE");
+  assertEquals(403,request("PUT",path,config,adminAuth.accessToken()).statusCode());
+  var response=request("PUT",path,config,superAuth.accessToken());
   assertEquals(200,response.statusCode(),response.body());
   assertEquals(List.of("Keep emergency access clear."),queries.tenant(tenant.getId()).getRules().get("coexistence_rules"));
   var closedStart=now.get().plusSeconds(60);

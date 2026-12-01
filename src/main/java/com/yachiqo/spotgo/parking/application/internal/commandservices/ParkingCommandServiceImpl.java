@@ -77,14 +77,19 @@ public class ParkingCommandServiceImpl {
  }
  @Transactional
  public Tenant updateTenant(SpotgoUserPrincipal actor,UUID id,String name,String address,Map<String,Object> coordinates,Map<String,Object> contact,Map<String,Object> rules,TenantStatus status) {
-  admin(actor,id);var t=tenants.lock(id).orElseThrow(()->missing("Tenant"));
+  boolean superAdmin=actor!=null&&actor.getRole()==UserRole.SUPER_ADMIN;
+  if(!superAdmin)admin(actor,id);
+  var t=tenants.lock(id).orElseThrow(()->missing("Tenant"));
+  if(!superAdmin&&(!Objects.equals(t.getAddress(),address.strip())
+      ||!Objects.equals(t.getRules().get("district"),rules.get("district"))))
+   throw new AccessDeniedException("Only a Super Admin can change the parking address or district.");
   validateCoordinates(coordinates);ParkingTariffs.validate(rules);
   var changed=new java.util.TreeSet<String>();
   if(!Objects.equals(t.getAddress(),address))changed.add("address");
   if(!Objects.equals(t.getName(),name))changed.add("name");
   if(!Objects.equals(t.getStatus(),status))changed.add("status");
   if(!Objects.equals(t.getCoordinates(),coordinates))changed.add("coordinates");
-  if(!Objects.equals(t.getContactData(),contact))changed.add("contact details");
+  if(!Objects.equals(t.publicContactData(),contact))changed.add("contact details");
   var ruleKeys=new java.util.HashSet<>(t.getRules().keySet());
   ruleKeys.addAll(rules.keySet());
   for(var key:ruleKeys)if(!Objects.equals(t.getRules().get(key),rules.get(key)))changed.add(key);
