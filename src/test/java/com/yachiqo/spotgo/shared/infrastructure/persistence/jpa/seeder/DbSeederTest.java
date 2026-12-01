@@ -77,6 +77,22 @@ class DbSeederTest {
 
         assertEquals(2, count("floor_plans"));
         assertEquals(2, count("digital_parking_maps"));
+        var legacyPlan = UUID.fromString("00000000-0000-4000-8000-000000000141");
+        var existingSpot = UUID.fromString("00000000-0000-4000-8000-000000000048");
+        jdbc.update("UPDATE floor_plans SET image_content=NULL, image_content_type=NULL WHERE floor_plan_id=?", legacyPlan);
+        jdbc.update("UPDATE digital_parking_maps SET elements='[]' FORMAT JSON WHERE floor_plan_id=?", legacyPlan);
+        jdbc.update("UPDATE parking_spots SET code='A-04' WHERE spot_id=?", existingSpot);
+        seeder.run();
+        seeder.run();
+
+        assertEquals(2, count("floor_plans"));
+        assertEquals(2, count("digital_parking_maps"));
+        var restored = new ObjectMapper().readTree(jdbc.queryForObject(
+            "SELECT elements FROM digital_parking_maps WHERE floor_plan_id=?", byte[].class, legacyPlan));
+        assertEquals(24, restored.size());
+        assertTrue(java.util.stream.StreamSupport.stream(restored.spliterator(), false)
+            .anyMatch(element -> existingSpot.toString().equals(element.path("spot_id").asText())
+                && "A-04".equals(element.path("code").asText())));
         try (var image = new ClassPathResource("fixtures/floor-plans/croquis4.png").getInputStream()) {
             byte[] expected = image.readAllBytes();
             for (String name : List.of("Floor1-A", "Floor1-B")) {
